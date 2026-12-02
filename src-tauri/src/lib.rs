@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, Manager};
 
 /// Сюда выкладывается apps.json. Новая утилита = новый блок в этом файле.
-const CATALOG_URL: &str = "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/apps.json";
+const CATALOG_URL: &str = "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/apps.json";
 const BUNDLED_CATALOG: &str = include_str!("../../ui/apps.json");
 const UA: &str = concat!("ProryvLauncher/", env!("CARGO_PKG_VERSION"));
 

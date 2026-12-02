@@ -4,8 +4,8 @@
 
 ## Как это работает
 
-- **Список утилит** лаунчер берёт из `apps.json` в репозитории `studiomurda09-dotcom/launcher`
-  (`https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/apps.json`).
+- **Список утилит** лаунчер берёт из `ui/apps.json` в репозитории `studiomurda09-dotcom/launcher`
+  (`https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/apps.json`).
   Нет интернета — берётся сохранённая копия, а при первом запуске — копия, встроенная в программу (`ui/apps.json`).
 - **Версия, дата, размер, ссылка и SHA-256** берутся из последнего GitHub Release каждой утилиты.
   Выпустил новую версию утилиты на GitHub — лаунчер сам предложит обновиться, `apps.json` трогать не нужно.
@@ -14,13 +14,13 @@
 
 ## Как добавить новую утилиту
 
-Добавь блок в `apps.json` и запушь в репозиторий лаунчера — у всех она появится при следующем запуске:
+Добавь блок в `ui/apps.json` и запушь в репозиторий лаунчера — у всех она появится при следующем запуске:
 
 ```json
 {
   "id": "soundpad",
   "name": "Soundpad",
-  "logo": "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/icons/soundpad.svg",
+  "logo": "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/icons/soundpad.svg",
   "author": "studiomurda",
   "color": "#c792ea",
   "short": "Одна строка для карточки",
