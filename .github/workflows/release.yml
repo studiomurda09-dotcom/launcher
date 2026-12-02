@@ -1,0 +1,50 @@
+# Сборка установщика лаунчера при пуше тега вида v0.1.0.
+# Результат — релиз на GitHub с -setup.exe и latest.json: уже установленные лаунчеры обновятся сами.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Тесты
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Тот же ключ подписи, что у Proryv (Settings → Secrets → Actions). Без него latest.json не появится.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Proryv Launcher ${{ github.ref_name }}"
+          releaseBody: |
+            ## Скачать
+            **`Proryv Launcher_…_x64-setup.exe`** — все бесплатные утилиты Proryv в одном окне.
+            Установка для текущего пользователя, права администратора не нужны.
+            Если лаунчер уже стоит, качать не нужно: он сам предложит обновиться.
+          releaseDraft: false
+          prerelease: false
+          updaterJsonPreferNsis: true

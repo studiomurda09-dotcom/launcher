@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Launcher</title>
+  <link rel="stylesheet" href="launcher.css" />
+</head>
+<body>
+  <!-- Фон: картинка + дождь + зерно -->
+  <div class="bg"></div>
+  <canvas class="rain" id="rain"></canvas>
+  <div class="grain"></div>
+
+  <!-- Кнопки окна -->
+  <div class="winbar" data-tauri-drag-region>
+    <button class="wbtn" id="win-min" data-icon="minus"></button>
+    <button class="wbtn close" id="win-close" data-icon="x"></button>
+  </div>
+
+  <!-- ===== Загрузка ===== -->
+  <section class="screen center" id="scr-loading">
+    <div class="load-logo"><img src="icons/launcher.svg" alt="" /></div>
+    <h2 class="title-md">Синхронизация библиотеки</h2>
+    <p class="muted" id="load-pct">0%</p>
+    <div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- ===== Основное окно ===== -->
+  <section class="screen hidden" id="scr-main">
+    <header class="topbar" data-tauri-drag-region>
+      <label class="search"><input id="search" placeholder="Поиск" spellcheck="false" /><span data-icon="search"></span></label>
+      <div class="grow"></div>
+      <button class="top-link" data-go="settings"><span data-icon="settings"></span>Настройки</button>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <!-- Утилиты -->
+      <div class="page" id="page-apps">
+        <div class="head-row">
+          <div>
+            <h1 class="title-xl">Утилиты <span class="count" id="apps-count">0</span></h1>
+            <p class="muted">Все наши бесплатные программы в одном месте. Новые появляются здесь сами.</p>
+          </div>
+          <div class="seg" id="filter">
+            <button class="sel" data-f="all"><span data-icon="grid"></span>Все</button>
+            <button data-f="installed"><span data-icon="check"></span>Установленные</button>
+            <button data-f="updates"><span data-icon="download"></span>Обновления</button>
+          </div>
+        </div>
+        <div class="grid" id="grid"></div>
+      </div>
+
+      <!-- Обзор -->
+      <div class="page" id="page-overview">
+        <h1 class="title-xl with-ic"><span class="ic-round" data-icon="home"></span>Что нового<br />на этой неделе</h1>
+        <div class="feature" id="feature"></div>
+        <h2 class="title-lg">Последние обновления</h2>
+        <div class="news" id="news"></div>
+      </div>
+
+      <!-- Страница утилиты -->
+      <div class="page" id="page-app"></div>
+
+      <!-- Настройки -->
+      <div class="page" id="page-settings">
+        <button class="back" data-go="apps"><span data-icon="back"></span>НАЗАД</button>
+        <h1 class="title-xl">Настройки</h1>
+        <p class="muted">Внешний вид лаунчера, обновления и поведение в системе.</p>
+        <div class="settings">
+          <nav class="set-nav" id="set-nav">
+            <button class="sel" data-s="general"><span data-icon="settings"></span>Основные</button>
+            <button data-s="look"><span data-icon="palette"></span>Внешний вид</button>
+            <button data-s="sound"><span data-icon="music"></span>Звук</button>
+            <button data-s="about"><span data-icon="info"></span>О программе</button>
+          </nav>
+          <div class="set-panel" id="set-panel"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Нижние вкладки -->
+    <nav class="tabs" id="tabs">
+      <button data-go="apps"><span data-icon="grid"></span>Утилиты</button>
+      <button data-go="overview"><span data-icon="news"></span>Обзор</button>
+      <button data-go="settings"><span data-icon="settings"></span>Настройки</button>
+    </nav>
+  </section>
+
+  <!-- Нижняя шторка -->
+  <div class="sheet-wrap hidden" id="sheet"><div class="sheet" id="sheet-box"></div></div>
+  <!-- Модалка -->
+  <div class="modal-wrap hidden" id="modal"><div class="modal" id="modal-box"></div></div>
+
+  <script src="icons.js"></script>
+  <script src="sfx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3b8ff"/>
+      <stop offset="1" stop-color="#8b4fd6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#1d2328"/>
+  <!-- пэд 2×2 -->
+  <rect x="104" y="104" width="140" height="140" rx="30" fill="url(#g)"/>
+  <rect x="268" y="104" width="140" height="140" rx="30" fill="url(#g)" opacity=".55"/>
+  <rect x="104" y="268" width="140" height="140" rx="30" fill="url(#g)" opacity=".55"/>
+  <rect x="268" y="268" width="140" height="140" rx="30" fill="url(#g)"/>
+  <!-- звуковая волна на нажатой кнопке -->
+  <path d="M138 174h18M170 150v48M194 162v24M218 140v68" stroke="#10181d" stroke-width="16" stroke-linecap="round"/>
+  <path d="M302 338h18M334 314v48M358 326v24M382 304v68" stroke="#10181d" stroke-width="16" stroke-linecap="round"/>
+</svg>
