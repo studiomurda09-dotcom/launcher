@@ -73,8 +73,9 @@ function mainBtn(a) {
   return `<button class="btn-white" data-act="launch" data-id="${a.id}" ${INSTALLED[a.id]?.exe ? '' : 'disabled'}>ЗАПУСТИТЬ ${ARROW}</button>`;
 }
 const logo = (a, cls = '') => `<img class="logo ${cls}" src="${a.logo}" alt="" />`;
-const preview = (a) => a.screenshots?.length
-  ? `<div class="pv" style="background-image:url('${a.screenshots[0]}')"></div>`
+// Видео на карточке грузится и играет только при наведении, чтобы не есть память.
+const preview = (a) => a.screenshots?.length || a.video
+  ? `<div class="pv" ${a.screenshots?.length ? `style="background-image:url('${a.screenshots[0]}')"` : ''}>${a.video ? `<video muted loop playsinline preload="none" data-src="${a.video}"></video>` : ''}</div>`
   : `<div class="pv art">${logo(a)}</div>`;
 
 // ---------- Утилиты ----------
@@ -114,10 +115,11 @@ function renderOverview() {
     <div class="in"><span class="tag">Последнее обновление</span><h3>${f.name} ${ver(f)}</h3>
       <p>${f.changelog[0].title}. ${f.changelog[0].items.slice(0, 2).join('. ')}.</p>
       <button class="btn-white" data-open="${f.id}">ПОДРОБНЕЕ ${ARROW}</button></div>` : '';
+  // Новость без app — про сам лаунчер.
   $('#news').innerHTML = (CATALOG.news || []).map((n) => {
-    const a = byId(n.app);
+    const a = n.app ? byId(n.app) : { logo: 'icons/launcher.svg', color: 'var(--accent)' };
     if (!a) return '';
-    return `<div class="news-item" data-open="${a.id}" style="--c:${a.color}">${logo(a, 'md')}
+    return `<div class="news-item" ${a.id ? `data-open="${a.id}"` : ''} style="--c:${a.color}">${logo(a, 'md')}
       <div><b>${n.title}</b><small>${n.text}</small></div><span class="date">${n.date}</span></div>`;
   }).join('');
 }
@@ -131,8 +133,11 @@ function renderApp(id) {
   const box = s === 'update' ? `<div class="info-box blue">Вышла версия ${ver(a)}. У вас ${have.version} — обновление поставится поверх и не сбросит настройки.</div>`
     : s === 'ok' ? `<div class="info-box green">У вас последняя версия ${have.version}.</div>`
     : s === 'soon' ? `<div class="info-box yellow">Утилита в разработке. Как только выйдет релиз, она появится здесь — следите за новостями.</div>` : '';
-  const shots = a.screenshots?.length
-    ? `<img class="main" src="${a.screenshots[0]}" />${a.screenshots.slice(1).map((p) => `<img src="${p}" />`).join('')}`
+  const imgs = a.screenshots || [];
+  const shots = a.video
+    ? `<video class="main" src="${a.video}" ${imgs[0] ? `poster="${imgs[0]}"` : ''} muted loop autoplay playsinline controls></video>${imgs.map((p) => `<img src="${p}" />`).join('')}`
+    : imgs.length
+    ? `<img class="main" src="${imgs[0]}" />${imgs.slice(1).map((p) => `<img src="${p}" />`).join('')}`
     : `<div class="noshots">${logo(a)}<span>Скриншоты скоро появятся</span></div>`;
   const log = a.changelog || [];
   const shown = showAllVersions ? log : log.slice(0, 3);
@@ -181,7 +186,7 @@ const SETTINGS = {
   general: () => `<h3>${icon('settings')}Основные</h3>
     ${sw('x', 'closeAfter', 'Закрывать лаунчер после запуска утилиты', 'Чтобы он не занимал память, пока вы работаете', pref('closeAfter', true))}
     ${sw('info', 'launchHint', 'Показывать окно перед запуском', 'Подсказка с кнопками «Отмена / Продолжить»', pref('launchHint', true))}
-    ${sw('download', 'autoCheck', 'Проверять обновления при запуске', 'Лаунчер сам смотрит новые версии на GitHub', true)}`,
+    ${sw('download', 'autoCheck', 'Проверять обновления при запуске', 'Лаунчер сам смотрит свои новые версии на GitHub', pref('autoCheck', true))}`,
   look: () => `<h3>${icon('palette')}Внешний вид</h3>
     ${sw('activity', 'rain', 'Эффект дождя', 'Анимированные капли поверх фона', rainOn)}
     <div class="sw-row"><span>${icon('palette')}</span><div><b>Акцентный цвет</b><small>Цвет кнопок, вкладок и переключателей</small></div>
@@ -245,7 +250,7 @@ async function loadCatalog() {
   } else {
     // Демо в браузере: тот же apps.json и выдуманные релизы.
     CATALOG = await (await fetch('apps.json')).json();
-    const demo = { proryv: ['0.4.2', '2026-11-26T20:51:19Z', 3774873], clean: ['0.3.0', '2026-11-30T19:35:59Z', 6815744] };
+    const demo = { proryv: ['0.4.3', '2026-12-08T12:33:45Z', 3774873], clean: ['0.3.0', '2026-11-30T19:35:59Z', 6815744] };
     for (const a of CATALOG.apps) if (demo[a.id]) a.release = { version: demo[a.id][0], published: demo[a.id][1], size: demo[a.id][2], sha256: 'demo' };
     INSTALLED = { proryv: { version: '0.4.1', exe: 'demo', dir: 'demo', uninstall: 'demo' } };
   }
@@ -360,6 +365,19 @@ document.addEventListener('input', (e) => {
   SFX.setVol(+e.target.value);
   $('#vol-val').textContent = e.target.value + '%';
 });
+// Видео-превью карточки: играет, пока курсор на карточке.
+document.addEventListener('mouseover', (e) => {
+  const v = e.target.closest?.('.card')?.querySelector('video[data-src]');
+  if (!v || e.relatedTarget && v.closest('.card').contains(e.relatedTarget)) return;
+  if (!v.src) v.src = v.dataset.src;
+  v.play().catch(() => {});
+});
+document.addEventListener('mouseout', (e) => {
+  const card = e.target.closest?.('.card');
+  const v = card?.querySelector('video[data-src]');
+  if (!v || e.relatedTarget && card.contains(e.relatedTarget)) return;
+  v.pause();
+});
 $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeAll(); });
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeAll(); });
 document.addEventListener('keydown', (e) => {
@@ -429,7 +447,7 @@ async function start(again) {
   const updates = CATALOG.apps.filter((a) => state(a) === 'update');
   if (CATALOG.online === false) toast('Нет связи с GitHub — показаны сохранённые данные');
   else if (updates.length) toast(`Доступно обновление: ${updates.map((a) => `${a.name} ${ver(a)}`).join(', ')}`);
-  if (!again) checkSelfUpdate(false);
+  if (!again && pref('autoCheck', true)) checkSelfUpdate(false);
 }
 
 // ---------- Обновление самого лаунчера ----------
