@@ -2,7 +2,7 @@
 //!
 //! Откуда что берётся:
 //! - список утилит — apps.json в репозитории лаунчера (без сети — кеш, потом встроенная копия);
-//! - версия, размер, ссылка и SHA-256 — из последнего GitHub Release каждой утилиты;
+//! - версия, размер, ссылка и SHA-256 — из последнего GitHub Release каждой утилиты (страницы github.com, API — запасной путь);
 //! - что установлено — из «Установленных приложений» Windows (реестр Uninstall).
 
 use std::fs;
@@ -48,7 +48,69 @@ fn fetch_catalog(app: &AppHandle) -> Value {
 }
 
 /// Последний релиз утилиты: версия, дата, размер, ссылка, SHA-256.
-fn fetch_release(repo: &str, asset_pat: &str) -> Option<Value> {
+/// Сначала через страницы github.com — у них нет лимита в 60 запросов в час, как у API.
+/// Если версия не сменилась, хватает одного запроса. API — запасной путь, если GitHub поменяет страницы.
+fn fetch_release(repo: &str, asset_pat: &str, cached: Option<&Value>) -> Option<Value> {
+    web_release(repo, asset_pat, cached).or_else(|| api_release(repo, asset_pat))
+}
+
+fn web_release(repo: &str, asset_pat: &str, cached: Option<&Value>) -> Option<Value> {
+    // /releases/latest отвечает редиректом на /releases/tag/<тег>
+    let no_redirect = ureq::AgentBuilder::new().user_agent(UA).redirects(0).timeout_connect(Duration::from_secs(6)).timeout_read(Duration::from_secs(20)).build();
+    let resp = no_redirect.get(&format!("https://github.com/{repo}/releases/latest")).call().ok()?;
+    let tag = resp.header("location")?.rsplit_once("/releases/tag/")?.1.to_string();
+    let version = tag.trim_start_matches('v');
+    if let Some(c) = cached {
+        if c["version"].as_str() == Some(version) && c["file"].as_str().is_some_and(|f| f.contains(asset_pat)) {
+            return Some(c.clone());
+        }
+    }
+    let html = agent().get(&format!("https://github.com/{repo}/releases/expanded_assets/{tag}")).call().ok()?.into_string().ok()?;
+    let (file, sha256, size) = parse_assets(&html, asset_pat)?;
+    let published = agent()
+        .get(&format!("https://github.com/{repo}/releases/tag/{tag}"))
+        .call()
+        .ok()
+        .and_then(|r| r.into_string().ok())
+        .and_then(|h| Some(h.split_once("<relative-time")?.1.split_once("datetime=\"")?.1.split_once('"')?.0.to_string()));
+    Some(json!({
+        "version": version,
+        "published": published,
+        "size": size,
+        "download": format!("https://github.com/{repo}/releases/download/{tag}/{file}"),
+        "file": file,
+        "sha256": sha256,
+    }))
+}
+
+/// Из страницы expanded_assets: имя установщика, SHA-256 и размер (у каждого файла они идут
+/// после ссылки на него: …/releases/download/<тег>/<имя>" … sha256:<hex> … 8.02 MB).
+fn parse_assets(html: &str, asset_pat: &str) -> Option<(String, Option<String>, Option<u64>)> {
+    html.split("/releases/download/").skip(1).find_map(|chunk| {
+        let name = chunk.split_once('"')?.0.rsplit('/').next()?;
+        if !(name.contains(asset_pat) && name.ends_with(".exe")) {
+            return None;
+        }
+        let sha = chunk
+            .split_once("sha256:")
+            .map(|(_, s)| s.chars().take_while(char::is_ascii_hexdigit).collect::<String>())
+            .filter(|s| s.len() == 64);
+        let size = chunk.split(['>', '<']).find_map(|t| {
+            let (num, unit) = t.trim().split_once(' ')?;
+            let mul = match unit {
+                "Bytes" => 1.0,
+                "KB" => 1024.0,
+                "MB" => 1048576.0,
+                "GB" => 1073741824.0,
+                _ => return None,
+            };
+            Some((num.parse::<f64>().ok()? * mul) as u64)
+        });
+        Some((name.to_string(), sha, size))
+    })
+}
+
+fn api_release(repo: &str, asset_pat: &str) -> Option<Value> {
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let rel: Value = agent().get(&url).set("Accept", "application/vnd.github+json").call().ok()?.into_json().ok()?;
     let asset = rel["assets"].as_array()?.iter().find(|a| {
@@ -76,7 +138,7 @@ async fn catalog(app: AppHandle) -> Result<Value, String> {
             for a in apps.iter_mut() {
                 let (Some(repo), Some(pat)) = (a["repo"].as_str(), a["asset"].as_str()) else { continue };
                 let id = a["id"].as_str().unwrap_or_default().to_string();
-                let rel = match fetch_release(repo, pat) {
+                let rel = match fetch_release(repo, pat, rel_cache.get(&id)) {
                     Some(r) => {
                         rel_cache[&id] = r.clone();
                         Some(r)
@@ -319,19 +381,38 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{fetch_release, find_installed, split_command};
+    use super::{fetch_release, find_installed, parse_assets, split_command};
 
     /// Живая проверка: GitHub и реестр этого компьютера. Запуск: cargo test -- --ignored --nocapture
     #[test]
     #[ignore]
     fn live_github_and_registry() {
         for (repo, pat, reg) in [("studiomurda09-dotcom/proryv", "_x64-setup.exe", "Proryv"), ("studiomurda09-dotcom/proryv-clean", "ProryvClean-Setup-", "Proryv Clean")] {
-            let r = fetch_release(repo, pat).expect("релиз");
+            let r = fetch_release(repo, pat, None).expect("релиз");
+            assert_eq!(fetch_release(repo, pat, Some(&r)).as_ref(), Some(&r), "та же версия — берётся из кеша");
             println!("{repo}: {} {} {} bytes sha256={}", r["version"], r["file"], r["size"], r["sha256"]);
             assert!(r["sha256"].as_str().is_some_and(|s| s.len() == 64));
             let i = find_installed(reg);
             println!("  установлено: {:?}", i.as_ref().map(|i| (&i.version, &i.exe, &i.uninstall)));
         }
+    }
+
+    #[test]
+    fn parses_expanded_assets_page() {
+        // Кусок настоящей страницы github.com/<repo>/releases/expanded_assets/<тег>
+        let html = r#"<a href="/o/proryv/releases/download/v0.4.3/latest.json" rel="nofollow"><span class="text-bold">latest.json</span></a>
+            <span class="Truncate-text">sha256:ad7cd2cc00000000000000000000000000000000000000000000000000000000</span>
+            <span class="color-fg-muted text-sm-left flex-auto ml-md-3 nowrap">2.87 KB</span>
+            <a href="/o/proryv/releases/download/v0.4.3/Proryv_0.4.3_x64-setup.exe" rel="nofollow" data-turbo="false" class="wb-break-all"> <span class="text-bold">Proryv_0.4.3_x64-setup.exe</span> </a>
+            <span data-view-component="true" class="Truncate-text">sha256:5614f1f1a0b59ef10eb47462aa807bf0945b4f23987c2437fd1a284d024d7be9</span>
+            <clipboard-copy value="sha256:5614f1f1a0b59ef10eb47462aa807bf0945b4f23987c2437fd1a284d024d7be9"></clipboard-copy>
+            <span class="color-fg-muted text-sm-left flex-auto ml-md-3 nowrap">3.58 MB</span>
+            <a href="/o/proryv/releases/download/v0.4.3/Proryv_0.4.3_x64-setup.exe.sig" rel="nofollow">sig</a>"#;
+        let (file, sha, size) = parse_assets(html, "_x64-setup.exe").expect("установщик");
+        assert_eq!(file, "Proryv_0.4.3_x64-setup.exe");
+        assert_eq!(sha.as_deref(), Some("5614f1f1a0b59ef10eb47462aa807bf0945b4f23987c2437fd1a284d024d7be9"));
+        assert_eq!(size, Some((3.58 * 1048576.0) as u64));
+        assert!(parse_assets(html, "ProryvClean-Setup-").is_none());
     }
 
     #[test]

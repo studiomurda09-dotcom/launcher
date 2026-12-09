@@ -452,7 +452,7 @@ async function start(again) {
 
 // ---------- Обновление самого лаунчера ----------
 let selfUpdate = null; // { version, notes, current }
-let appVersion = '0.1.2';
+let appVersion = '0.1.3';
 if (T) T.app.getVersion().then((v) => { appVersion = v; });
 async function checkSelfUpdate(manual) {
   if (!T) { if (manual) toast('Работает только в приложении'); return; }
