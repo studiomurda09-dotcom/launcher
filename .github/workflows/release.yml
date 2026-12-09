@@ -31,6 +31,13 @@ jobs:
       - name: Тесты
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
+      - name: Описание релиза
+        id: notes
+        shell: pwsh
+        run: |
+          $body = Get-Content docs/whats-new.md -Raw -Encoding utf8
+          "body<<EOF`n$body`nEOF" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,11 +47,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Proryv Launcher ${{ github.ref_name }}"
-          releaseBody: |
-            ## Скачать
-            **`Proryv Launcher_…_x64-setup.exe`** — все бесплатные утилиты Proryv в одном окне.
-            Установка для текущего пользователя, права администратора не нужны.
-            Если лаунчер уже стоит, качать не нужно: он сам предложит обновиться.
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
           prerelease: false
           updaterJsonPreferNsis: true

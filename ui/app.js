@@ -452,7 +452,7 @@ async function start(again) {
 
 // ---------- Обновление самого лаунчера ----------
 let selfUpdate = null; // { version, notes, current }
-let appVersion = '0.1.0';
+let appVersion = '0.1.2';
 if (T) T.app.getVersion().then((v) => { appVersion = v; });
 async function checkSelfUpdate(manual) {
   if (!T) { if (manual) toast('Работает только в приложении'); return; }
@@ -465,7 +465,7 @@ async function checkSelfUpdate(manual) {
   if (setTab === 'about' && location.hash === '#settings') renderSettings();
   if (!selfUpdate) { if (manual) toast('У вас последняя версия лаунчера'); return; }
   openModal(`<h2>${icon('rocket')}Новая версия лаунчера</h2>
-    <p>Вышла версия ${selfUpdate.version} (у вас ${selfUpdate.current}).${selfUpdate.notes ? '<br>' + selfUpdate.notes.split('\n').slice(0, 4).join('<br>') : ''}</p>
+    <p>Вышла версия ${selfUpdate.version} (у вас ${selfUpdate.current}).${selfUpdate.notes ? '<br>' + selfUpdate.notes.split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.replace(/[*`]/g, '')).slice(0, 5).join('<br>') : ''}</p>
     <div class="row"><button class="btn-dark" data-act="close">ПОЗЖЕ</button><button class="btn-white" id="self-upd" data-act="self-update">ОБНОВИТЬ ${ARROW}</button></div>`);
 }
 async function installSelfUpdate() {
