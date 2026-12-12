@@ -18,6 +18,8 @@ use tauri::{AppHandle, Emitter, Manager};
 /// Сюда выкладывается apps.json. Новая утилита = новый блок в этом файле.
 const CATALOG_URL: &str = "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/apps.json";
 const BUNDLED_CATALOG: &str = include_str!("../../ui/apps.json");
+/// Аккаунт GitHub, из релизов которого лаунчер соглашается что-то ставить.
+const OWNER: &str = "studiomurda09-dotcom";
 const UA: &str = concat!("ProryvLauncher/", env!("CARGO_PKG_VERSION"));
 
 fn agent() -> ureq::Agent {
@@ -282,12 +284,7 @@ struct Progress {
 /// Скачивает установщик, сверяет SHA-256 и запускает его.
 #[tauri::command]
 async fn install(app: AppHandle, id: String, url: String, file: String, sha256: Option<String>) -> Result<(), String> {
-    if !url.starts_with("https://github.com/") {
-        return Err("Скачивать можно только с GitHub".into());
-    }
-    if file.contains(['/', '\\']) || !file.ends_with(".exe") {
-        return Err("Странное имя файла установщика".into());
-    }
+    check_download(&url, &file, sha256.as_deref())?;
     tauri::async_runtime::spawn_blocking(move || {
         let emit = |pct: u32, stage| {
             let _ = app.emit("install-progress", Progress { id: id.clone(), pct, stage });
@@ -322,11 +319,9 @@ async fn install(app: AppHandle, id: String, url: String, file: String, sha256: 
 
         emit(100, "verify");
         let got: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        if let Some(want) = sha256.filter(|s| !s.is_empty()) {
-            if !got.eq_ignore_ascii_case(&want) {
-                let _ = fs::remove_file(&path);
-                return Err("Файл повреждён или подменён: контрольная сумма не совпала. Попробуйте ещё раз.".into());
-            }
+        if !sha256.as_deref().is_some_and(|want| got.eq_ignore_ascii_case(want)) {
+            let _ = fs::remove_file(&path);
+            return Err("Файл повреждён или подменён: контрольная сумма не совпала. Попробуйте ещё раз.".into());
         }
 
         emit(100, "installer");
@@ -334,6 +329,27 @@ async fn install(app: AppHandle, id: String, url: String, file: String, sha256: 
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Ставим только установщики из релизов репозиториев каталога и только с известным SHA-256:
+/// без хеша нельзя проверить, что скачалось именно то, что выложено.
+fn check_download(url: &str, file: &str, sha256: Option<&str>) -> Result<(), String> {
+    if file.contains(['/', '\\']) || !file.ends_with(".exe") {
+        return Err("Странное имя файла установщика".into());
+    }
+    // https://github.com/<OWNER>/<репозиторий>/releases/download/<тег>/<файл> — новые утилиты из
+    // свежего каталога тоже подходят, пока они в нашем аккаунте.
+    let parts: Option<Vec<&str>> = url.strip_prefix(&format!("https://github.com/{OWNER}/")).map(|r| r.split('/').collect());
+    let ours = parts.is_some_and(|p| {
+        p.len() == 5 && p[1] == "releases" && p[2] == "download" && p.iter().all(|s| !s.is_empty() && !s.contains(['?', '#'])) && p[4] == file
+    });
+    if !ours {
+        return Err("Скачивать можно только релизы утилит Proryv с GitHub".into());
+    }
+    if !sha256.is_some_and(|s| s.len() == 64 && s.chars().all(|c| c.is_ascii_hexdigit())) {
+        return Err("GitHub не отдал контрольную сумму установщика — без неё ставить небезопасно. Попробуйте позже.".into());
+    }
+    Ok(())
 }
 
 // ---------- Обновление самого лаунчера ----------
@@ -381,7 +397,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{fetch_release, find_installed, parse_assets, split_command};
+    use super::{check_download, fetch_release, find_installed, parse_assets, split_command, OWNER};
 
     /// Живая проверка: GitHub и реестр этого компьютера. Запуск: cargo test -- --ignored --nocapture
     #[test]
@@ -420,5 +436,19 @@ mod tests {
         assert_eq!(split_command(r#""C:\a b\u.exe" --uninstall"#), (r"C:\a b\u.exe".into(), Some("--uninstall".into())));
         assert_eq!(split_command(r#""C:\a b\u.exe""#), (r"C:\a b\u.exe".into(), None));
         assert_eq!(split_command(r"C:\p\uninstall.exe /S"), (r"C:\p\uninstall.exe".into(), Some("/S".into())));
+    }
+
+    #[test]
+    fn only_own_releases_with_hash_are_installed() {
+        let sha = "a".repeat(64);
+        let f = "ProryvClean-Setup-0.4.0.exe";
+        let ok = format!("https://github.com/{OWNER}/proryv-clean/releases/download/v0.4.0/{f}");
+        assert!(check_download(&ok, f, Some(&sha)).is_ok());
+        assert!(check_download(&ok, f, None).is_err(), "без хеша не ставим");
+        assert!(check_download(&ok, f, Some("")).is_err());
+        assert!(check_download(&ok.replace(OWNER, "someone-else"), f, Some(&sha)).is_err(), "чужой репозиторий");
+        assert!(check_download(&format!("https://github.com/{OWNER}/x/raw/main/{f}"), f, Some(&sha)).is_err());
+        assert!(check_download(&format!("{ok}?x=1"), f, Some(&sha)).is_err());
+        assert!(check_download(&ok, "other.exe", Some(&sha)).is_err());
     }
 }
