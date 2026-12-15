@@ -1,5 +1,5 @@
 # Сборка установщика лаунчера при пуше тега вида v0.1.0.
-# Результат — релиз на GitHub с -setup.exe и latest.json: уже установленные лаунчеры обновятся сами.
+# Результат — черновик с установщиком и latest.json. Публикуется после проверки файлов.
 name: release
 
 on:
@@ -28,6 +28,8 @@ jobs:
 
       - run: npm ci
 
+      - run: node --test tests/overview.test.cjs
+
       - name: Тесты
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
@@ -48,6 +50,6 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "Proryv Launcher ${{ github.ref_name }}"
           releaseBody: ${{ steps.notes.outputs.body }}
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           updaterJsonPreferNsis: true

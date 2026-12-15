@@ -195,6 +195,26 @@ svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-widt
 .news-item small { display: block; color: var(--text-2); }
 .news-item .date { color: var(--text-3); font-size: 13px; }
 
+.feature[hidden] { display: none; }
+.feature.feature-campaign {
+  display: grid; align-items: start; gap: 20px; min-height: 0;
+  background: radial-gradient(ellipse at 92% 0%, rgba(108,136,250,.20), transparent 62%), rgba(20,22,28,.76);
+}
+.campaign-intro h3 { font-size: clamp(24px, 4vw, 36px); overflow-wrap: anywhere; }
+.campaign-intro p { margin: 0; max-width: 62ch; }
+.campaign-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 10px; }
+.campaign-app {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; text-align: left;
+  border: 1px solid var(--line); border-radius: 12px; color: inherit; background: rgba(15,18,26,.66);
+}
+.campaign-app:hover, .campaign-app:focus-visible { border-color: #9cb3ff; }
+.campaign-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.campaign-copy small { display: block; margin-top: 3px; color: var(--text-2); }
+.campaign-version, .campaign-status { color: var(--text-2); font-size: 11px; }
+.campaign-status { flex: 0 1 auto; max-width: 42%; text-align: right; }
+.campaign-status.available { color: #b6c8ff; font-weight: 700; }
+.campaign-app .i { flex: none; width: 16px; height: 16px; }
+
 /* ---------- Страница утилиты ---------- */
 .back { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--text-2); font-weight: 800; font-size: 13px; letter-spacing: .5px; margin-bottom: 14px; padding: 0; }
 .back:hover { color: #fff; }

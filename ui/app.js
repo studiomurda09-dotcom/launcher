@@ -108,13 +108,60 @@ function renderGrid() {
 }
 
 // ---------- Обзор ----------
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const releaseKey = (value) => typeof value === 'string' ? value.trim().replace(/^v(?=\d)/i, '') : '';
+const releaseNotesFor = (a) => {
+  const version = releaseKey(ver(a));
+  return version && Array.isArray(a.changelog) ? a.changelog.find((c) => releaseKey(c?.v) === version) : null;
+};
+function releaseCampaign() {
+  const group = CATALOG.campaign;
+  if (CATALOG.online === false || !group?.title || !Array.isArray(group.apps) || !group.apps.length) return null;
+  const seen = new Set();
+  const apps = [];
+  for (const entry of group.apps) {
+    if (!entry || !/^[a-z0-9-]+$/.test(entry.id || '') || seen.has(entry.id)) return null;
+    const a = byId(entry.id), expected = releaseKey(entry.version);
+    if (!a || !expected || releaseKey(ver(a)) !== expected || !releaseNotesFor(a) ||
+        !a.release.download || !/^[a-f0-9]{64}$/i.test(a.release.sha256 || '')) return null;
+    seen.add(entry.id);
+    apps.push(a);
+  }
+  return { group, apps };
+}
+function renderCampaign({ group, apps }) {
+  return `<div class="campaign-intro">
+    <span class="tag">Обновление линейки</span>
+    <h3>${escapeHtml(group.title)}</h3>
+    ${group.text ? `<p>${escapeHtml(group.text)}</p>` : ''}
+  </div><div class="campaign-list" aria-label="Приложения в обновлении">
+    ${apps.map((a) => {
+      const status = state(a);
+      const note = releaseNotesFor(a);
+      return `<button type="button" class="campaign-app" data-open="${escapeHtml(a.id)}">
+        <span class="campaign-copy"><b>${escapeHtml(a.name)} <span class="campaign-version">${escapeHtml(ver(a))}</span></b>
+        <small>${escapeHtml(note.title)}</small></span>
+        <span class="campaign-status ${status === 'update' ? 'available' : ''}">${{ update: 'Есть обновление', ok: 'Установлено', none: 'Доступно к установке' }[status]}</span>
+        ${ARROW}
+      </button>`;
+    }).join('')}
+  </div>`;
+}
 function renderOverview() {
-  const f = CATALOG.apps.filter((a) => a.release && a.changelog?.length).sort((x, y) => (y.release.published || '').localeCompare(x.release.published || ''))[0];
-  $('#feature').innerHTML = f ? `
+  const feature = $('#feature');
+  const campaign = releaseCampaign();
+  const f = CATALOG.apps.filter((a) => a.release).sort((x, y) => (y.release.published || '').localeCompare(x.release.published || ''))[0];
+  const note = f && releaseNotesFor(f);
+  const items = Array.isArray(note?.items) ? note.items.slice(0, 2) : [];
+  const summary = note ? [note.title, ...items].filter(Boolean).map((part) => String(part).replace(/[.!?]+$/, '')).join('. ') : '';
+  feature.hidden = !campaign && !f;
+  feature.classList.toggle('feature-campaign', Boolean(campaign));
+  feature.innerHTML = campaign ? renderCampaign(campaign) : f ? `
     ${f.screenshots?.length ? `<div class="pv" style="background-image:url('${f.screenshots[0]}')"></div>` : ''}
-    <div class="in"><span class="tag">Последнее обновление</span><h3>${f.name} ${ver(f)}</h3>
-      <p>${f.changelog[0].title}. ${f.changelog[0].items.slice(0, 2).join('. ')}.</p>
-      <button class="btn-white" data-open="${f.id}">ПОДРОБНЕЕ ${ARROW}</button></div>` : '';
+    <div class="in"><span class="tag">Последнее обновление</span><h3>${escapeHtml(f.name)} ${escapeHtml(ver(f))}</h3>
+      <p>${summary ? escapeHtml(summary) + '.' : 'Описание для этой версии ещё не добавлено.'}</p>
+      <button class="btn-white" data-open="${escapeHtml(f.id)}">ПОДРОБНЕЕ ${ARROW}</button></div>` : '';
   // Новость без app — про сам лаунчер.
   $('#news').innerHTML = (CATALOG.news || []).map((n) => {
     const a = n.app ? byId(n.app) : { logo: 'icons/launcher.svg', color: 'var(--accent)' };
@@ -141,10 +188,11 @@ function renderApp(id) {
     : `<div class="noshots">${logo(a)}<span>Скриншоты скоро появятся</span></div>`;
   const log = a.changelog || [];
   const shown = showAllVersions ? log : log.slice(0, 3);
+  const currentNotes = releaseNotesFor(a);
   const changes = log.length ? `<h2 class="title-lg">Что нового <span class="count">${log.length}</span></h2>
-    <div class="changes">${shown.map((c, i) => `
-      <div class="change ${i === 0 ? 'latest' : ''}">
-        <div class="ch-head"><span class="ch-ver">${c.v}</span><b>${c.title}</b>${i === 0 ? '<span class="ch-new">НОВОЕ</span>' : ''}<span class="ch-date">${c.date}</span></div>
+    <div class="changes">${shown.map((c) => `
+      <div class="change ${c === currentNotes ? 'latest' : ''}">
+        <div class="ch-head"><span class="ch-ver">${c.v}</span><b>${c.title}</b>${c === currentNotes ? '<span class="ch-new">НОВОЕ</span>' : ''}<span class="ch-date">${c.date}</span></div>
         <ul>${c.items.map((x) => `<li>${x}</li>`).join('')}</ul>
       </div>`).join('')}</div>
     ${log.length > 3 ? `<button class="btn-outline more-btn" data-act="versions">${showAllVersions ? 'СКРЫТЬ СТАРЫЕ ВЕРСИИ' : `ВСЕ ВЕРСИИ (${log.length})`}</button>` : ''}` : '';
@@ -268,6 +316,7 @@ function waitFor(id, done, label) {
       clearInterval(t);
       delete busy[id];
       refresh();
+      if (location.hash === '#overview') renderOverview();
       if (done(INSTALLED[id])) { SFX.play('success'); toast(label.startsWith('УДАЛ') ? 'Удалено' : 'Готово, можно запускать'); }
     }
   }, 2000);
@@ -409,6 +458,7 @@ function route() {
   $$('.page').forEach((p) => p.classList.toggle('active', p.id === 'page-' + page));
   $$('#tabs button').forEach((b) => b.classList.toggle('sel', b.dataset.go === (page === 'app' ? 'apps' : page)));
   if (page === 'app') { showAllVersions = false; renderApp(h.slice(4)); }
+  if (page === 'overview') renderOverview();
   if (page === 'settings') renderSettings();
   $('#scroll').scrollTop = 0;
 }
@@ -443,7 +493,7 @@ async function start(again) {
     $('#scr-loading').classList.add('hidden');
     $('#scr-main').classList.remove('hidden');
   }
-  renderGrid(); renderOverview(); route();
+  renderGrid(); route();
   const updates = CATALOG.apps.filter((a) => state(a) === 'update');
   if (CATALOG.online === false) toast('Нет связи с GitHub — показаны сохранённые данные');
   else if (updates.length) toast(`Доступно обновление: ${updates.map((a) => `${a.name} ${ver(a)}`).join(', ')}`);
@@ -452,7 +502,7 @@ async function start(again) {
 
 // ---------- Обновление самого лаунчера ----------
 let selfUpdate = null; // { version, notes, current }
-let appVersion = '0.1.3';
+let appVersion = '0.1.5';
 if (T) T.app.getVersion().then((v) => { appVersion = v; });
 async function checkSelfUpdate(manual) {
   if (!T) { if (manual) toast('Работает только в приложении'); return; }
@@ -488,7 +538,10 @@ addEventListener('focus', async () => {
   if (!T || !CATALOG.apps.length || Object.keys(busy).length) return;
   const before = JSON.stringify(INSTALLED);
   await loadInstalled();
-  if (JSON.stringify(INSTALLED) !== before) refresh();
+  if (JSON.stringify(INSTALLED) !== before) {
+    refresh();
+    if (location.hash === '#overview') renderOverview();
+  }
 });
 renderIcons();
 start();
