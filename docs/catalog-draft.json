@@ -1,8 +1,8 @@
 {
   "_comment": [
     "ЧЕРНОВИК общего релиза. Лаунчер этот файл не читает. Переносить в ui/apps.json только после публикации релизов всех четырёх программ.",
-    "1. Заменить все TODO текстами из чатов программ. changelog_first вставить первым в changelog утилиты, screenshots — вместо старого списка, news — в начало списка, campaign — вместо старого.",
-    "2. Скриншоты положить в ui/shots (как нынешние: 2260x1440, PNG). Новые файлы указаны полными ссылками: лаунчер 0.1.5, в котором их нет, тоже сможет их показать. Ссылки заработают, когда файлы попадут в main.",
+    "1. Остались только даты (TODO): вписать день выпуска. changelog_first вставить первым в changelog утилиты, screenshots — вместо старого списка, news — в начало списка, campaign — вместо старого.",
+    "2. Скриншоты уже лежат в ui/shots. Указаны полными ссылками: лаунчер 0.1.5, в котором их нет, тоже сможет их показать. Ссылки заработают, когда файлы попадут в main.",
     "3. Хеши, размеры и ссылки на установщики сюда НЕ вписываются: лаунчер берёт их из релиза на GitHub.",
     "4. Карточка campaign появится сама, когда версии в ней совпадут с последними релизами и у каждой есть запись в changelog."
   ],
@@ -17,53 +17,81 @@
       "changelog_first": {
         "v": "0.5.0",
         "date": "TODO",
-        "title": "TODO",
-        "title_en": "TODO",
+        "title": "Живой обход",
+        "title_en": "Live bypass",
         "items": [
-          "TODO"
+          "«Живой обход» (бета): запоминает, что открывает каждый сайт, и сам собирает стратегию, если готовые не помогли",
+          "Не включается поверх zapret и GoodbyeDPI: объясняет, в чём дело, и предлагает их остановить",
+          "Отличает блокировку по IP от DPI и подсказывает, что делать",
+          "Запасной маршрут: закрытые по IP сайты идут через ваш VPN или прокси",
+          "Доступ с телефона в той же сети Wi-Fi, настройка по QR-коду",
+          "Вторая копия не запускается, окно открывается сразу, ошибки попадают в отчёт"
         ],
         "items_en": [
-          "TODO"
+          "Live bypass (beta): remembers what opens each site and builds a strategy when the ready-made ones fail",
+          "Does not turn on over zapret or GoodbyeDPI: it explains why and offers to stop them",
+          "Tells an IP block from DPI and suggests what to do",
+          "Fallback route: sites blocked by IP go through your own VPN or proxy",
+          "Phone access on the same Wi-Fi, set up with a QR code",
+          "No second copy, the window opens right away, errors go into the report"
         ]
       }
     },
     {
       "id": "clean",
       "screenshots": [
-        "shots/clean-home.png",
-        "shots/clean-tweaks.png",
-        "shots/clean-protect.png"
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/clean-space.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/clean-history.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/clean-home.png"
       ],
       "changelog_first": {
         "v": "0.6.0",
         "date": "TODO",
-        "title": "TODO",
-        "title_en": "TODO",
+        "title": "Место, история и честный откат",
+        "title_en": "Space, history and honest rollback",
         "items": [
-          "TODO"
+          "Большие файлы и дубликаты с вкладки «Место» можно отправить в Корзину",
+          "Новая вкладка «История»: сколько освобождено за раз и всего",
+          "Сканирование и очистку можно остановить, прогресс стал точнее",
+          "Напоминание об очистке, по желанию",
+          "Чистит старые установщики Proryv Launcher",
+          "Твики при выключении возвращают ваши прежние значения"
         ],
         "items_en": [
-          "TODO"
+          "Send large files and duplicates from the Space tab to the Recycle Bin",
+          "New History tab: space freed per cleanup and in total",
+          "Stop a scan or cleanup at any time, with more precise progress",
+          "Optional cleaning reminder",
+          "Cleans up old Proryv Launcher installers",
+          "Turning a tweak off restores the values you had before"
         ]
       }
     },
     {
       "id": "soundpad",
       "screenshots": [
-        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-home.png",
-        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-mic.png",
-        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-settings.png"
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-library.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-trim.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-mic.png"
       ],
       "changelog_first": {
         "v": "0.2.0",
         "date": "TODO",
-        "title": "TODO",
-        "title_en": "TODO",
+        "title": "Порядок в звуках",
+        "title_en": "A tidy sound library",
         "items": [
-          "TODO"
+          "Поиск, папки и свой порядок звуков перетаскиванием",
+          "Обрезка начала и конца, повтор и «играет, пока держите клавишу»",
+          "Громкость голоса и индикатор уровня",
+          "Вся библиотека одним файлом: для копии или другого компьютера",
+          "Длинные звуки начинаются сразу, остановка без щелчка, горячие клавиши не пропадают"
         ],
         "items_en": [
-          "TODO"
+          "Search, folders and your own order of sounds by dragging",
+          "Trim the start and end, repeat, and \"play while the key is held\"",
+          "Voice volume and a level meter",
+          "The whole library in one file: for a backup or another PC",
+          "Long sounds start right away, stopping has no click, hotkeys no longer disappear"
         ]
       }
     },
@@ -77,13 +105,21 @@
       "changelog_first": {
         "v": "0.3.0",
         "date": "TODO",
-        "title": "TODO",
-        "title_en": "TODO",
+        "title": "Плавная смена обоев",
+        "title_en": "Smooth wallpaper changes",
         "items": [
-          "TODO"
+          "Новые обои плавно проявляются поверх старых: картинки, GIF и видео в любом сочетании",
+          "Порядок обоев меняется перетаскиванием, у каждых обоев могут быть свои заполнение и скорость",
+          "Горячие клавиши «пауза» и «следующие»",
+          "Обои с внешнего диска возвращаются сами, а если файл не открылся, видно почему",
+          "Запасная копия настроек: список обоев больше не пропадёт. Пауза сохраняется после перезапуска"
         ],
         "items_en": [
-          "TODO"
+          "New wallpaper fades in over the old one: pictures, GIFs and video in any mix",
+          "Drag to reorder; each wallpaper can have its own fill and speed",
+          "Hotkeys for pause and next",
+          "Wallpaper on an external drive comes back by itself, and you can see why a file didn't open",
+          "Settings backup: your wallpaper list no longer gets lost. Manual pause survives a restart"
         ]
       }
     }
@@ -99,29 +135,29 @@
       "date": "TODO",
       "app": "proryv",
       "title": "Proryv 0.5.0",
-      "text": "TODO",
-      "text_en": "TODO"
+      "text": "«Живой обход» в бете, защита от конфликтов с zapret, запасной маршрут и доступ с телефона.",
+      "text_en": "Live bypass in beta, protection from zapret conflicts, a fallback route and phone access."
     },
     {
       "date": "TODO",
       "app": "clean",
       "title": "Proryv Clean 0.6.0",
-      "text": "TODO",
-      "text_en": "TODO"
+      "text": "Большие файлы и дубликаты — в Корзину, история очисток и кнопка «Остановить».",
+      "text_en": "Large files and duplicates to the Recycle Bin, cleanup history and a Stop button."
     },
     {
       "date": "TODO",
       "app": "soundpad",
       "title": "Proryv Soundpad 0.2.0",
-      "text": "TODO",
-      "text_en": "TODO"
+      "text": "Поиск, папки, обрезка и повтор. Длинные звуки начинаются сразу.",
+      "text_en": "Search, folders, trimming and repeat. Long sounds start right away."
     },
     {
       "date": "TODO",
       "app": "wallpaper",
       "title": "Proryv Wallpaper 0.3.0",
-      "text": "TODO",
-      "text_en": "TODO"
+      "text": "Плавный переход между обоями, свой порядок и горячие клавиши.",
+      "text_en": "Smooth transitions between wallpapers, your own order and hotkeys."
     }
   ],
   "campaign": {
