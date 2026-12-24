@@ -5,7 +5,7 @@
 ## :sparkles: What's new
 
 ### :shield: Proryv `0.5.0`
-> :dna: **Live bypass (beta)** — remembers what opens each site and builds its own bypass when the ready-made ones fail. Turn it on in Settings
+> :dna: **Live bypass (beta)** — remembers what opens each site and builds its own bypass when the ready-made ones fail. Turn it on in the Auto-tune tab
 > :mobile_phone: **Bypass for your phone** through your PC over Wi-Fi, set up with a QR code
 > :warning: **Spots zapret and GoodbyeDPI** — running them together broke the bypass. Proryv now tells you and offers to stop them
 > :globe_with_meridians: Site blocked by IP? Send it through your own VPN
