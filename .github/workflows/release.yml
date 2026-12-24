@@ -28,7 +28,7 @@ jobs:
 
       - run: npm ci
 
-      - run: node --test tests/overview.test.cjs
+      - run: node --test "tests/*.test.cjs"
 
       - name: Тесты
         run: cargo test --manifest-path src-tauri/Cargo.toml

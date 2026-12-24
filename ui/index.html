@@ -14,8 +14,8 @@
 
   <!-- Кнопки окна -->
   <div class="winbar" data-tauri-drag-region>
-    <button class="wbtn" id="win-min" data-icon="minus"></button>
-    <button class="wbtn close" id="win-close" data-icon="x"></button>
+    <button class="wbtn" id="win-min" title="Свернуть" data-icon="minus"></button>
+    <button class="wbtn close" id="win-close" title="Закрыть" data-icon="x"></button>
   </div>
 
   <!-- ===== Загрузка ===== -->
@@ -41,6 +41,7 @@
           <div>
             <h1 class="title-xl">Утилиты <span class="count" id="apps-count">0</span></h1>
             <p class="muted">Все наши бесплатные программы в одном месте. Новые появляются здесь сами.</p>
+            <p class="sync" id="sync" role="status" hidden>Проверяем обновления…</p>
           </div>
           <div class="seg" id="filter">
             <button class="sel" data-f="all"><span data-icon="grid"></span>Все</button>
@@ -48,6 +49,7 @@
             <button data-f="updates"><span data-icon="download"></span>Обновления</button>
           </div>
         </div>
+        <div class="bulk" id="bulk" hidden></div>
         <div class="grid" id="grid"></div>
       </div>
 
@@ -92,6 +94,7 @@
   <!-- Модалка -->
   <div class="modal-wrap hidden" id="modal"><div class="modal" id="modal-box"></div></div>
 
+  <script src="i18n.js"></script>
   <script src="icons.js"></script>
   <script src="sfx.js"></script>
   <script src="app.js"></script>

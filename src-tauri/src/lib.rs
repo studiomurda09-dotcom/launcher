@@ -5,15 +5,17 @@
 //! - версия, размер, ссылка и SHA-256 — из последнего GitHub Release каждой утилиты (страницы github.com, API — запасной путь);
 //! - что установлено — из «Установленных приложений» Windows (реестр Uninstall).
 
+use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// Сюда выкладывается apps.json. Новая утилита = новый блок в этом файле.
 const CATALOG_URL: &str = "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/apps.json";
@@ -21,6 +23,43 @@ const BUNDLED_CATALOG: &str = include_str!("../../ui/apps.json");
 /// Аккаунт GitHub, из релизов которого лаунчер соглашается что-то ставить.
 const OWNER: &str = "studiomurda09-dotcom";
 const UA: &str = concat!("ProryvLauncher/", env!("CARGO_PKG_VERSION"));
+
+/// Каталог, который собрала сторона Rust. Окно называет только id утилиты, а пути, ссылки
+/// и хеши команды берут отсюда и из реестра: подсунуть свой путь из интерфейса нельзя.
+#[derive(Default)]
+struct Shared {
+    catalog: Mutex<Value>,
+    /// Что сейчас ставится или удаляется.
+    busy: Mutex<HashSet<String>>,
+}
+
+impl Shared {
+    fn app(&self, id: &str) -> Result<Value, String> {
+        find_app(&self.catalog.lock().unwrap(), id).ok_or_else(|| "Этой утилиты нет в каталоге".into())
+    }
+}
+
+fn find_app(catalog: &Value, id: &str) -> Option<Value> {
+    catalog["apps"].as_array()?.iter().find(|a| a["id"].as_str() == Some(id)).cloned()
+}
+
+/// Метка «утилита занята», снимается сама при выходе из команды.
+struct Busy<'a>(&'a Shared, String);
+
+impl<'a> Busy<'a> {
+    fn take(shared: &'a Shared, id: &str) -> Result<Self, String> {
+        if !shared.busy.lock().unwrap().insert(id.to_string()) {
+            return Err("Эта утилита уже ставится или удаляется".into());
+        }
+        Ok(Busy(shared, id.to_string()))
+    }
+}
+
+impl Drop for Busy<'_> {
+    fn drop(&mut self) {
+        self.0.busy.lock().unwrap().remove(&self.1);
+    }
+}
 
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new().user_agent(UA).timeout_connect(Duration::from_secs(6)).timeout_read(Duration::from_secs(20)).build()
@@ -38,15 +77,60 @@ fn read_json(p: &Path) -> Option<Value> {
 
 // ---------- Каталог ----------
 
-fn fetch_catalog(app: &AppHandle) -> Value {
-    let cache = data_dir(app).join("catalog.json");
-    match agent().get(CATALOG_URL).call().ok().and_then(|r| r.into_json::<Value>().ok()) {
-        Some(v) if v["apps"].is_array() => {
-            let _ = fs::write(&cache, v.to_string());
+/// Сохранённый каталог, а если его нет или он битый — встроенный.
+fn saved_catalog(dir: &Path) -> Value {
+    read_json(&dir.join("catalog.json"))
+        .and_then(clean_catalog)
+        .unwrap_or_else(|| serde_json::from_str(BUNDLED_CATALOG).expect("встроенный apps.json"))
+}
+
+fn fetch_catalog(dir: &Path) -> Value {
+    match agent().get(CATALOG_URL).call().ok().and_then(|r| r.into_json::<Value>().ok()).and_then(clean_catalog) {
+        Some(v) => {
+            let _ = fs::write(dir.join("catalog.json"), v.to_string());
             v
         }
-        _ => read_json(&cache).unwrap_or_else(|| serde_json::from_str(BUNDLED_CATALOG).expect("встроенный apps.json")),
+        None => saved_catalog(dir),
     }
+}
+
+/// Утилиты без нормального id отбрасываем: по id лаунчер находит программу и хранит её релиз.
+fn clean_catalog(mut cat: Value) -> Option<Value> {
+    let ok = |a: &Value| a["id"].as_str().is_some_and(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
+    cat.get_mut("apps")?.as_array_mut()?.retain(ok);
+    Some(cat)
+}
+
+/// Вписывает релизы в каталог и говорит, все ли удалось узнать.
+/// Спрашиваем обо всех утилитах сразу: одна медленная не держит остальные.
+fn add_releases(cat: &mut Value, saved: &mut Value, fetch: impl Fn(&str, &str, Option<&Value>) -> Option<Value> + Sync) -> bool {
+    let Some(apps) = cat["apps"].as_array_mut() else { return true };
+    let found: Vec<Option<Option<Value>>> = std::thread::scope(|s| {
+        let (fetch, saved) = (&fetch, &*saved);
+        let jobs: Vec<_> = apps
+            .iter()
+            .map(|a| {
+                let (id, repo, pat) = (a["id"].as_str().unwrap_or_default(), a["repo"].as_str(), a["asset"].as_str());
+                repo.zip(pat).map(|(repo, pat)| s.spawn(move || fetch(repo, pat, saved.get(id))))
+            })
+            .collect();
+        jobs.into_iter().map(|j| j.map(|j| j.join().unwrap_or(None))).collect()
+    });
+    let mut online = true;
+    for (a, found) in apps.iter_mut().zip(found) {
+        let Some(found) = found else { continue };
+        let id = a["id"].as_str().unwrap_or_default().to_string();
+        match found {
+            Some(r) => saved[&id] = r,
+            None => online = false,
+        }
+        a["release"] = saved.get(&id).cloned().unwrap_or(Value::Null);
+    }
+    online
+}
+
+fn saved_releases(dir: &Path) -> Value {
+    read_json(&dir.join("releases.json")).filter(Value::is_object).unwrap_or_else(|| json!({}))
 }
 
 /// Последний релиз утилиты: версия, дата, размер, ссылка, SHA-256.
@@ -129,36 +213,31 @@ fn api_release(repo: &str, asset_pat: &str) -> Option<Value> {
     }))
 }
 
+/// Сохранённые данные без сети: их интерфейс показывает сразу, пока идёт проверка.
+#[tauri::command]
+fn catalog_saved(app: AppHandle, shared: State<Shared>) -> Value {
+    let dir = data_dir(&app);
+    let mut cat = saved_catalog(&dir);
+    add_releases(&mut cat, &mut saved_releases(&dir), |_, _, saved| saved.cloned());
+    *shared.catalog.lock().unwrap() = cat.clone();
+    cat
+}
+
+/// Свежий каталог и релизы с GitHub.
 #[tauri::command]
 async fn catalog(app: AppHandle) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let mut cat = fetch_catalog(&app);
-        let rel_cache_path = data_dir(&app).join("releases.json");
-        let mut rel_cache = read_json(&rel_cache_path).unwrap_or_else(|| json!({}));
-        let mut online = true;
-        if let Some(apps) = cat["apps"].as_array_mut() {
-            for a in apps.iter_mut() {
-                let (Some(repo), Some(pat)) = (a["repo"].as_str(), a["asset"].as_str()) else { continue };
-                let id = a["id"].as_str().unwrap_or_default().to_string();
-                let rel = match fetch_release(repo, pat, rel_cache.get(&id)) {
-                    Some(r) => {
-                        rel_cache[&id] = r.clone();
-                        Some(r)
-                    }
-                    None => {
-                        online = false;
-                        rel_cache.get(&id).cloned()
-                    }
-                };
-                a["release"] = rel.unwrap_or(Value::Null);
-            }
-        }
-        let _ = fs::write(&rel_cache_path, rel_cache.to_string());
+        let dir = data_dir(&app);
+        let mut cat = fetch_catalog(&dir);
+        let mut releases = saved_releases(&dir);
+        let online = add_releases(&mut cat, &mut releases, fetch_release);
+        let _ = fs::write(dir.join("releases.json"), releases.to_string());
         cat["online"] = json!(online);
-        Ok(cat)
+        *app.state::<Shared>().catalog.lock().unwrap() = cat.clone();
+        cat
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())
 }
 
 // ---------- Что установлено ----------
@@ -197,12 +276,31 @@ fn find_installed(display_name: &str) -> Option<Installed> {
     None
 }
 
-/// apps: пары (id, DisplayName в «Установленных приложениях»).
 #[tauri::command]
-fn installed(apps: Vec<(String, String)>) -> serde_json::Map<String, Value> {
-    apps.into_iter()
-        .filter_map(|(id, reg)| find_installed(&reg).map(|i| (id, serde_json::to_value(i).unwrap())))
+fn installed(shared: State<Shared>) -> serde_json::Map<String, Value> {
+    let cat = shared.catalog.lock().unwrap().clone();
+    let apps = cat["apps"].as_array().cloned().unwrap_or_default();
+    apps.iter()
+        .filter_map(|a| Some((a["id"].as_str()?.to_string(), serde_json::to_value(find_installed(a["reg"].as_str()?)?).ok()?)))
         .collect()
+}
+
+/// Где лежит программа из каталога. Всё остальное команды ниже не открывают.
+fn installed_app(shared: &Shared, id: &str) -> Result<Installed, String> {
+    let app = shared.app(id)?;
+    app["reg"].as_str().and_then(find_installed).ok_or_else(|| "Программа не установлена".into())
+}
+
+/// Сравнение версий вида 0.4.10 по числам.
+fn cmp_ver(a: &str, b: &str) -> std::cmp::Ordering {
+    let p = |s: &str| {
+        let mut v: Vec<u64> = s.split(['.', '+', '-']).map(|n| n.parse().unwrap_or(0)).collect();
+        while v.last() == Some(&0) {
+            v.pop();
+        }
+        v
+    };
+    p(a).cmp(&p(b))
 }
 
 // ---------- Запуск файлов через ShellExecute (работает и с UAC) ----------
@@ -227,7 +325,11 @@ fn shell_open(file: &str, args: Option<&str>) -> Result<(), String> {
             SW_SHOWNORMAL,
         )
     } as isize;
-    if r > 32 { Ok(()) } else { Err(format!("Windows не смог открыть {file} (код {r})")) }
+    if r > 32 { Ok(()) } else { Err(open_error(file, r)) }
+}
+
+fn open_error(file: &str, code: isize) -> String {
+    format!("Windows не смог открыть файл: {file} (код {code})")
 }
 
 /// "C:\a b\x.exe" --flag  →  ("C:\a b\x.exe", Some("--flag"))
@@ -248,28 +350,156 @@ fn split_command(cmd: &str) -> (String, Option<String>) {
     (exe.to_string(), (!rest.is_empty()).then(|| rest.to_string()))
 }
 
-#[tauri::command]
-fn launch(exe: String) -> Result<(), String> {
-    shell_open(&exe, None)
+/// Запущенный процесс, за которым следим.
+struct Proc(isize);
+
+impl Proc {
+    /// Запускает файл и отдаёт процесс. None — человек отказался в окне прав администратора.
+    fn start(file: &str, args: Option<&str>) -> Result<Option<Proc>, String> {
+        use windows_sys::Win32::Foundation::{GetLastError, ERROR_CANCELLED};
+        use windows_sys::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        let (f, a) = (wide(file), args.map(wide));
+        let dir = Path::new(file).parent().map(|p| wide(&p.display().to_string()));
+        let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+        info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+        // Без окна Windows об ошибке: её покажет лаунчер. Запрос прав администратора остаётся.
+        info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+        info.lpFile = f.as_ptr();
+        info.lpParameters = a.as_ref().map_or(std::ptr::null(), |v| v.as_ptr());
+        info.lpDirectory = dir.as_ref().map_or(std::ptr::null(), |v| v.as_ptr());
+        info.nShow = SW_SHOWNORMAL;
+        if unsafe { ShellExecuteExW(&mut info) } == 0 {
+            let code = unsafe { GetLastError() };
+            return if code == ERROR_CANCELLED { Ok(None) } else { Err(open_error(file, code as isize)) };
+        }
+        if info.hProcess.is_null() {
+            return Err(open_error(file, 0));
+        }
+        Ok(Some(Proc(info.hProcess as isize)))
+    }
+
+    fn running(&self) -> bool {
+        use windows_sys::Win32::Foundation::WAIT_TIMEOUT;
+        unsafe { windows_sys::Win32::System::Threading::WaitForSingleObject(self.0 as _, 0) == WAIT_TIMEOUT }
+    }
+
+    /// Деинсталлятор NSIS копирует себя во временную папку (Un_A.exe, раньше Au_.exe) и сразу
+    /// выходит: настоящее удаление идёт в копии, поэтому ждать надо и её.
+    fn uninstall_running(&self) -> bool {
+        if self.running() {
+            return true;
+        }
+        let pid = unsafe { windows_sys::Win32::System::Threading::GetProcessId(self.0 as _) };
+        processes().iter().any(|(parent, name)| *parent == pid && (name.starts_with("un_") || name.starts_with("au_")))
+    }
+}
+
+impl Drop for Proc {
+    fn drop(&mut self) {
+        unsafe { windows_sys::Win32::Foundation::CloseHandle(self.0 as _) };
+    }
+}
+
+/// Все процессы: (номер родителя, имя файла маленькими буквами). Видны и запущенные от администратора.
+fn processes() -> Vec<(u32, String)> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
+    let mut out = Vec::new();
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return out;
+        }
+        let mut e: PROCESSENTRY32W = std::mem::zeroed();
+        e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut more = Process32FirstW(snap, &mut e);
+        while more != 0 {
+            let len = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+            out.push((e.th32ParentProcessID, String::from_utf16_lossy(&e.szExeFile[..len]).to_lowercase()));
+            more = Process32NextW(snap, &mut e);
+        }
+        CloseHandle(snap);
+    }
+    out
+}
+
+/// Ждёт результата, пока жив процесс. true — получилось, false — окно закрыли, а результата нет.
+fn wait_for(running: impl Fn() -> bool, done: impl Fn() -> bool, step: Duration) -> bool {
+    loop {
+        // Порядок важен: сначала «жив ли», потом «готово ли» — иначе потеряем результат,
+        // который появился между двумя проверками.
+        let alive = running();
+        if done() {
+            return true;
+        }
+        if !alive {
+            return false;
+        }
+        std::thread::sleep(step);
+    }
+}
+
+const STEP: Duration = Duration::from_millis(500);
+
+/// Полный путь к существующему .exe.
+fn check_exe(path: &str) -> Result<&str, String> {
+    let p = Path::new(path);
+    if p.is_absolute() && p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+        Ok(path)
+    } else {
+        Err("Файл программы не найден".into())
+    }
 }
 
 #[tauri::command]
-fn open_path(path: String) -> Result<(), String> {
-    shell_open(&path, None)
+fn launch(shared: State<Shared>, id: String) -> Result<(), String> {
+    let exe = installed_app(&shared, &id)?.exe.unwrap_or_default();
+    shell_open(check_exe(&exe)?, None)
+}
+
+#[tauri::command]
+fn open_folder(shared: State<Shared>, id: String) -> Result<(), String> {
+    let dir = installed_app(&shared, &id)?.dir.unwrap_or_default();
+    if !(Path::new(&dir).is_absolute() && Path::new(&dir).is_dir()) {
+        return Err("Папка программы не найдена".into());
+    }
+    shell_open(&dir, None)
+}
+
+/// Сайты, на которые ведут кнопки лаунчера.
+fn check_url(url: &str) -> Result<(), String> {
+    let host = url.strip_prefix("https://").and_then(|r| r.split('/').next());
+    if host.is_some_and(|h| ["github.com", "www.virustotal.com", "discord.gg"].contains(&h)) {
+        Ok(())
+    } else {
+        Err("Эту ссылку лаунчер не открывает".into())
+    }
 }
 
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://") {
-        return Err("Открываются только https-ссылки".into());
-    }
+    check_url(&url)?;
     shell_open(&url, None)
 }
 
+/// true — программа удалена, false — человек передумал.
 #[tauri::command]
-fn uninstall(command: String) -> Result<(), String> {
-    let (exe, args) = split_command(&command);
-    shell_open(&exe, args.as_deref())
+async fn uninstall(app: AppHandle, id: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let shared = app.state::<Shared>();
+        let _busy = Busy::take(&shared, &id)?;
+        let reg = shared.app(&id)?["reg"].as_str().unwrap_or_default().to_string();
+        let (exe, args) = split_command(&installed_app(&shared, &id)?.uninstall.unwrap_or_default());
+        // Программы, поставленные через MSI, удаляет сама Windows.
+        if !exe.eq_ignore_ascii_case("msiexec.exe") {
+            check_exe(&exe)?;
+        }
+        let Some(p) = Proc::start(&exe, args.as_deref())? else { return Ok(false) };
+        Ok(wait_for(|| p.uninstall_running(), || find_installed(&reg).is_none(), STEP))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 // ---------- Установка ----------
@@ -281,21 +511,76 @@ struct Progress {
     stage: &'static str,
 }
 
-/// Скачивает установщик, сверяет SHA-256 и запускает его.
+/// Скачивает установщик, сверяет размер и SHA-256, запускает и ждёт, чем кончится.
+/// quiet — «Обновить всё»: установщик работает без вопросов, следующий ждёт его закрытия.
+/// true — новая версия стоит, false — установщик закрыли раньше времени.
 #[tauri::command]
-async fn install(app: AppHandle, id: String, url: String, file: String, sha256: Option<String>) -> Result<(), String> {
-    check_download(&url, &file, sha256.as_deref())?;
+async fn install(app: AppHandle, id: String, quiet: bool) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let shared = app.state::<Shared>();
+        let _busy = Busy::take(&shared, &id)?;
+        let info = shared.app(&id)?;
+        let (rel, reg) = (&info["release"], info["reg"].as_str().unwrap_or_default());
+        let (url, file, sha) = (rel["download"].as_str().unwrap_or_default(), rel["file"].as_str().unwrap_or_default(), rel["sha256"].as_str());
+        let version = rel["version"].as_str().unwrap_or_default();
+        check_download(url, file, sha)?;
+
         let emit = |pct: u32, stage| {
             let _ = app.emit("install-progress", Progress { id: id.clone(), pct, stage });
         };
-        emit(0, "download");
-        let resp = agent().get(&url).call().map_err(|e| format!("Не удалось скачать: {e}"))?;
-        let total: u64 = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
-        let dir = data_dir(&app).join("downloads");
+        let dir = downloads_dir(&app);
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let path = dir.join(&file);
-        let mut out = fs::File::create(&path).map_err(|e| e.to_string())?;
+        let path = dir.join(file);
+        download(url, &path, sha.unwrap_or_default(), rel["size"].as_u64(), emit)?;
+
+        emit(100, "installer");
+        let before = find_installed(reg);
+        let args = before.as_ref().filter(|_| quiet).and_then(|i| quiet_args(file, i.exe.as_deref()));
+        let Some(p) = Proc::start(&path.display().to_string(), args)? else { return Ok(false) };
+        let ok = wait_for(|| p.running(), || find_installed(reg).is_some_and(|i| cmp_ver(&i.version, version).is_ge()), STEP);
+        if ok {
+            if quiet {
+                let started = Instant::now();
+                while p.running() && started.elapsed() < Duration::from_secs(30) {
+                    std::thread::sleep(STEP);
+                }
+            }
+            // Окно «Готово» может ещё висеть, а запущенный файл Windows стереть не даст.
+            std::thread::spawn(move || {
+                while p.running() {
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+                remove_when_free(&path);
+            });
+        }
+        Ok(ok)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Ключи обновления без вопросов — те же, с которыми программы обновляют себя сами.
+fn quiet_args(file: &str, exe: Option<&str>) -> Option<&'static str> {
+    if file.contains("-Setup-") {
+        return Some("--update");
+    }
+    if !file.ends_with("_x64-setup.exe") {
+        return None;
+    }
+    // /R открывает программу после установки: нужно, только если она и была открыта.
+    let name = exe.and_then(|e| Path::new(e).file_name()).map(|n| n.to_string_lossy().to_lowercase());
+    let open = name.is_some_and(|n| processes().iter().any(|(_, p)| *p == n));
+    Some(if open { "/P /R /UPDATE" } else { "/P /UPDATE" })
+}
+
+fn download(url: &str, path: &Path, sha256: &str, size: Option<u64>, emit: impl Fn(u32, &'static str)) -> Result<(), String> {
+    emit(0, "download");
+    let part = path.with_extension("part");
+    let got = (|| {
+        let resp = agent().get(url).call().map_err(|e| format!("Не удалось скачать: {e}"))?;
+        let total: u64 = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
+        check_size(total, size)?;
+        let mut out = fs::File::create(&part).map_err(|e| e.to_string())?;
         let mut reader = resp.into_reader();
         let mut hasher = Sha256::new();
         let (mut buf, mut done, mut last) = (vec![0u8; 64 * 1024], 0u64, 0u32);
@@ -308,27 +593,61 @@ async fn install(app: AppHandle, id: String, url: String, file: String, sha256: 
             hasher.update(&buf[..n]);
             done += n as u64;
             if total > 0 {
-                let pct = (done * 100 / total) as u32;
+                let pct = (done * 100 / total).min(100) as u32;
                 if pct != last {
                     last = pct;
                     emit(pct, "download");
                 }
             }
         }
-        drop(out);
-
         emit(100, "verify");
-        let got: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        if !sha256.as_deref().is_some_and(|want| got.eq_ignore_ascii_case(want)) {
-            let _ = fs::remove_file(&path);
+        check_size(done, size)?;
+        Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect::<String>())
+    })();
+    let result = got.and_then(|got: String| {
+        if !got.eq_ignore_ascii_case(sha256) {
             return Err("Файл повреждён или подменён: контрольная сумма не совпала. Попробуйте ещё раз.".into());
         }
+        fs::rename(&part, path).map_err(|_| "Этот установщик уже открыт — закройте его и попробуйте снова".into())
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    result
+}
 
-        emit(100, "installer");
-        shell_open(&path.display().to_string(), None)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+/// Размер со страницы GitHub округлён («3.58 MB»), поэтому сверяем с запасом в 1%.
+/// Ноль — сервер не назвал размер заранее, тогда хватит проверки после загрузки.
+fn check_size(got: u64, want: Option<u64>) -> Result<(), String> {
+    match want {
+        Some(want) if got > 0 && got.abs_diff(want) > want / 100 + 10_240 => Err("Размер установщика не совпал с тем, что указан на GitHub. Попробуйте ещё раз.".into()),
+        _ => Ok(()),
+    }
+}
+
+fn downloads_dir(app: &AppHandle) -> PathBuf {
+    data_dir(app).join("downloads")
+}
+
+/// Сразу после выхода процесса файл ещё может быть занят (антивирус) — пробуем несколько раз.
+fn remove_when_free(path: &Path) {
+    for _ in 0..10 {
+        if fs::remove_file(path).is_ok() || !path.exists() {
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// Убирает установщики прошлых запусков. Вызывается до открытия окна: своих загрузок ещё нет,
+/// второй копии лаунчера тоже, а файл открытого установщика Windows удалить не даст.
+fn clean_downloads(dir: &Path) {
+    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_file() && p.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe") || x.eq_ignore_ascii_case("part")) {
+            let _ = fs::remove_file(p);
+        }
+    }
 }
 
 /// Ставим только установщики из релизов репозиториев каталога и только с известным SHA-256:
@@ -387,17 +706,49 @@ async fn install_self_update(app: AppHandle) -> Result<(), String> {
     app.restart();
 }
 
+/// Свёрнутое окно WebView2 скрытым не считает, поэтому говорим интерфейсу сами: пусть не рисует дождь.
+fn watch_minimize(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if let tauri::WindowEvent::Resized(_) = event {
+        let _ = window.emit("minimized", window.is_minimized().unwrap_or(false));
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
+        // Первым: вторая копия должна выйти раньше, чем что-то сделает.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .invoke_handler(tauri::generate_handler![catalog, installed, install, launch, open_path, open_url, uninstall, check_self_update, install_self_update])
+        .manage(Shared::default())
+        .setup(|app| {
+            clean_downloads(&downloads_dir(app.handle()));
+            Ok(())
+        })
+        .on_window_event(watch_minimize)
+        .invoke_handler(tauri::generate_handler![
+            catalog_saved,
+            catalog,
+            installed,
+            install,
+            launch,
+            open_folder,
+            open_url,
+            uninstall,
+            check_self_update,
+            install_self_update
+        ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить лаунчер");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{check_download, fetch_release, find_installed, parse_assets, split_command, OWNER};
+    use super::*;
 
     /// Живая проверка: GitHub и реестр этого компьютера. Запуск: cargo test -- --ignored --nocapture
     #[test]
@@ -450,5 +801,164 @@ mod tests {
         assert!(check_download(&format!("https://github.com/{OWNER}/x/raw/main/{f}"), f, Some(&sha)).is_err());
         assert!(check_download(&format!("{ok}?x=1"), f, Some(&sha)).is_err());
         assert!(check_download(&ok, "other.exe", Some(&sha)).is_err());
+    }
+
+    fn temp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("launcher-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// Отвечает на один запрос и закрывает соединение. claim — какой размер назвать в заголовке.
+    fn serve(body: Vec<u8>, claim: usize) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/a.exe", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let _ = c.read(&mut [0; 2048]);
+            let _ = c.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {claim}\r\nConnection: close\r\n\r\n").as_bytes());
+            let _ = c.write_all(&body);
+        });
+        url
+    }
+
+    fn sha(b: &[u8]) -> String {
+        Sha256::digest(b).iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    #[test]
+    fn download_keeps_only_verified_file() {
+        let d = temp("download");
+        let (p, body) = (d.join("a.exe"), vec![7u8; 200_000]);
+        let left = || fs::read_dir(&d).unwrap().count();
+        let get = |url: String, sha: &str, size| download(&url, &p, sha, size, |_, _| {});
+
+        assert!(get(serve(body.clone(), body.len()), &"0".repeat(64), None).unwrap_err().contains("контрольная сумма"));
+        assert!(get(serve(body.clone(), body.len()), &sha(&body), Some(900_000)).unwrap_err().contains("Размер"));
+        assert!(get(serve(body[..1000].to_vec(), body.len()), &sha(&body), None).is_err(), "обрыв на середине");
+        assert_eq!(left(), 0, "после ошибки ничего не остаётся");
+
+        get(serve(body.clone(), body.len()), &sha(&body), Some(200_000)).unwrap();
+        assert_eq!(fs::read(&p).unwrap(), body);
+        assert_eq!(left(), 1);
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn old_installers_are_cleaned_but_open_one_stays() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = temp("clean");
+        for f in ["old.exe", "half.part", "open.exe", "notes.txt"] {
+            fs::write(d.join(f), "x").unwrap();
+        }
+        let open = fs::OpenOptions::new().read(true).share_mode(1).open(d.join("open.exe")).unwrap();
+        clean_downloads(&d);
+        let mut left: Vec<_> = fs::read_dir(&d).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+        left.sort();
+        assert_eq!(left, ["notes.txt", "open.exe"]);
+        drop(open);
+        clean_downloads(&d.join("нет такой папки"));
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn closed_window_ends_the_wait() {
+        let cmd = std::env::var("ComSpec").unwrap();
+        let started = Instant::now();
+        let p = Proc::start(&cmd, Some("/C exit 0")).unwrap().unwrap();
+        assert!(!wait_for(|| p.running(), || false, Duration::from_millis(20)), "закрыли — результата нет");
+        assert!(started.elapsed() < Duration::from_secs(30));
+        assert!(wait_for(|| true, || true, Duration::from_millis(20)), "готово, хотя окно ещё открыто");
+        assert!(!p.uninstall_running());
+        assert!(Proc::start(r"C:\нет\такого.exe", None).is_err());
+    }
+
+    #[test]
+    fn only_catalog_apps_can_be_opened() {
+        let s = Shared::default();
+        assert!(installed_app(&s, "proryv").is_err(), "каталог ещё не загружен");
+        *s.catalog.lock().unwrap() = json!({ "apps": [{ "id": "ghost", "reg": "Нет такой программы 12345" }, { "id": "noreg" }] });
+        for id in [r"C:\Windows\System32\cmd.exe", "cmd", "", "../ghost", "Ghost"] {
+            assert_eq!(installed_app(&s, id).err().unwrap(), "Этой утилиты нет в каталоге", "{id}");
+        }
+        assert_eq!(installed_app(&s, "ghost").err().unwrap(), "Программа не установлена");
+        assert!(installed_app(&s, "noreg").is_err());
+        assert!(check_exe("cmd.exe").is_err(), "только полный путь");
+        assert!(check_exe(r"C:\Windows\win.ini").is_err(), "только .exe");
+        assert!(check_exe(&std::env::var("ComSpec").unwrap()).is_ok());
+    }
+
+    #[test]
+    fn only_known_sites_are_opened() {
+        for ok in ["https://github.com/a/b", "https://discord.gg/x", "https://www.virustotal.com/gui/file/1"] {
+            assert!(check_url(ok).is_ok(), "{ok}");
+        }
+        for bad in ["http://github.com/", "https://github.com.evil.io/", "https://github.com@evil.io/", r"https://evil.io\github.com/", "file:///C:/a.exe", "calc.exe", ""] {
+            assert!(check_url(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn same_app_is_not_installed_twice() {
+        let s = Shared::default();
+        let first = Busy::take(&s, "clean").unwrap();
+        assert!(Busy::take(&s, "clean").is_err());
+        assert!(Busy::take(&s, "proryv").is_ok(), "другую можно");
+        drop(first);
+        assert!(Busy::take(&s, "clean").is_ok());
+    }
+
+    #[test]
+    fn versions_compare_by_numbers() {
+        assert!(cmp_ver("0.4.10", "0.4.9").is_gt());
+        assert!(cmp_ver("0.5", "0.5.0").is_eq());
+        assert!(cmp_ver("", "0.1.0").is_lt());
+    }
+
+    #[test]
+    fn quiet_keys_match_installer_kind() {
+        assert_eq!(quiet_args("ProryvClean-Setup-0.6.0.exe", None), Some("--update"));
+        assert_eq!(quiet_args("Proryv_0.5.0_x64-setup.exe", Some(r"C:\p\нет-такого-процесса.exe")), Some("/P /UPDATE"));
+        let me = std::env::current_exe().unwrap();
+        assert_eq!(quiet_args("Proryv_0.5.0_x64-setup.exe", me.to_str()), Some("/P /R /UPDATE"), "программа открыта");
+        assert_eq!(quiet_args("other.exe", None), None);
+    }
+
+    #[test]
+    fn releases_are_checked_in_parallel_and_one_failure_keeps_the_rest() {
+        let mut cat = json!({ "apps": [
+            { "id": "a", "repo": "o/a", "asset": "x" }, { "id": "b", "repo": "o/b", "asset": "x" },
+            { "id": "c", "repo": "o/c", "asset": "x" }, { "id": "soon" }] });
+        let mut saved = json!({ "b": { "version": "1.0" } });
+        let together = std::sync::Barrier::new(3); // по очереди этот тест не закончился бы никогда
+        let online = add_releases(&mut cat, &mut saved, |repo, _, _| {
+            together.wait();
+            (repo != "o/b").then(|| json!({ "version": "2.0" }))
+        });
+        assert!(!online);
+        let v = |i: usize| cat["apps"][i]["release"]["version"].as_str();
+        assert_eq!([v(0), v(1), v(2), v(3)], [Some("2.0"), Some("1.0"), Some("2.0"), None]);
+        assert_eq!(saved["a"]["version"], "2.0");
+    }
+
+    #[test]
+    fn old_and_broken_saved_data_still_open() {
+        let d = temp("saved");
+        let builtin = saved_catalog(&d);
+        assert_eq!(builtin["apps"].as_array().unwrap().len(), 4);
+        // Каталог времён 0.1.5: без английских полей.
+        fs::write(d.join("catalog.json"), r#"{"schema":1,"apps":[{"id":"proryv","name":"Proryv"},{"id":"x' onload='"},{"name":"без id"}],"news":[]}"#).unwrap();
+        fs::write(d.join("releases.json"), r#"{"proryv":{"version":"0.4.7"}}"#).unwrap();
+        let mut cat = saved_catalog(&d);
+        assert_eq!(cat["apps"].as_array().unwrap().len(), 1, "утилиты с негодным id отброшены");
+        assert!(add_releases(&mut cat, &mut saved_releases(&d), |_, _, s| s.cloned()));
+        for bad in ["", "{", "[]", r#"{"apps":5}"#] {
+            fs::write(d.join("catalog.json"), bad).unwrap();
+            fs::write(d.join("releases.json"), bad).unwrap();
+            assert_eq!(saved_catalog(&d), builtin, "{bad}");
+            assert!(saved_releases(&d).is_object());
+        }
+        fs::remove_dir_all(d).unwrap();
     }
 }
