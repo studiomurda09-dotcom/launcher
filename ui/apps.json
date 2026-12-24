@@ -9,7 +9,9 @@
       "author": "studiomurda",
       "color": "#7cc4e4",
       "short": "Обход блокировок YouTube, Discord и Telegram без VPN.",
+      "short_en": "Bypasses YouTube, Discord and Telegram blocking without a VPN.",
       "description": "Сам подбирает способ обхода под вашего провайдера и чинит его, когда провайдер что-то меняет. Discord с голосом, Telegram, SoundCloud, Game Filter для игр. VPN не ломает: банки, Госуслуги и игры с античитом не трогает.",
+      "description_en": "Finds the bypass method that works for your provider and repairs it when the provider changes something. Discord with voice, Telegram, SoundCloud, Game Filter for games. Doesn't break VPNs and leaves banks, government sites and anti-cheat games alone.",
       "license": "GPL-3.0",
       "repo": "studiomurda09-dotcom/proryv",
       "screenshots": [
@@ -22,34 +24,67 @@
           "v": "0.4.7",
           "date": "15 декабря",
           "title": "Исправления в диагностике",
+          "title_en": "Diagnostics fixes",
           "items": [
             "Поправили отступы и значок загрузки на вкладке «Диагностика»."
+          ],
+          "items_en": [
+            "Fixed spacing and the loading icon on the Diagnostics tab."
+          ]
+        },
+        {
+          "v": "0.4.6",
+          "date": "15 декабря",
+          "title": "«Проверить всё» в диагностике",
+          "title_en": "“Check everything” in Diagnostics",
+          "items": [
+            "Кнопка «Проверить всё»: все включённые пресеты разом, итог простыми словами и кнопка исправления у каждой проблемы",
+            "Отчёт для помощи начинается с итога: в Discord сразу видно, что не работает и почему. IP-адресов и ваших доменов в нём нет",
+            "Если сайт режет DPI, проверка сайта предложит подобрать стратегию"
+          ],
+          "items_en": [
+            "“Check everything” button: all enabled presets at once, a plain-language summary and a fix button for each problem",
+            "The help report starts with the summary, so Discord helpers see right away what fails and why. It contains no IP addresses or your domains",
+            "If DPI blocks a site, the site check offers to find a strategy"
           ]
         },
         {
           "v": "0.4.5",
           "date": "12 декабря",
           "title": "Автозапуск и стабильность",
+          "title_en": "Autostart and stability",
           "items": [
             "Автозапуск больше не выключает обход через 3 дня работы компьютера",
             "Proryv запускается при входе в Windows и на ноутбуке от батареи",
             "Обход работает с обычным приоритетом, а не с пониженным",
             "YouTube и другие сайты открываются через PPPoE и VPN, где первый пакет соединения приходит по частям",
             "Telegram больше не остаётся запущенным от имени администратора"
+          ],
+          "items_en": [
+            "Autostart no longer turns the bypass off after 3 days of uptime",
+            "Proryv starts at Windows sign-in on laptops running on battery too",
+            "The bypass runs at normal priority instead of low",
+            "YouTube and other sites open over PPPoE and VPN, where the first packet of a connection arrives in parts",
+            "Telegram no longer stays running as administrator"
           ]
         },
         {
           "v": "0.4.4",
           "date": "10 декабря",
           "title": "Исправление",
+          "title_en": "Fix",
           "items": [
             "Обход включается после обновления: Proryv сам перезапускает зависший драйвер (ошибка 433)"
+          ],
+          "items_en": [
+            "The bypass turns on after an update: Proryv restarts the stuck driver by itself (error 433)"
           ]
         },
         {
           "v": "0.4.3",
           "date": "8 декабря",
           "title": "Стабильность и исправления",
+          "title_en": "Stability and fixes",
           "items": [
             "Провайдер снова определяется — база стратегий снова работает",
             "YouTube больше не «скачет»: самолечение меняет стратегию, только если новая точно лучше",
@@ -58,12 +93,22 @@
             "Свои домены работают со своей подобранной стратегией",
             "Исключения понимают ссылки, www, несколько сайтов через запятую, .рф, IP и диапазоны",
             "Рабочие стратегии YouTube и Discord пробуются первыми"
+          ],
+          "items_en": [
+            "Provider detection is back, so the strategy database works again",
+            "YouTube no longer jumps between strategies: self-repair switches only when the new one is clearly better",
+            "The bypass stays on during self-repair and turns itself back on after a failure",
+            "After a connection drop Proryv keeps the provider and leaves the VPN alone",
+            "Custom domains use their own matched strategy",
+            "Exclusions accept links, www, several sites separated by commas, .рф, IPs and ranges",
+            "Working YouTube and Discord strategies are tried first"
           ]
         },
         {
           "v": "0.4.2",
           "date": "26 ноября",
           "title": "Быстрее YouTube и SoundCloud",
+          "title_en": "Faster YouTube and SoundCloud",
           "items": [
             "Автоподбор YouTube смотрит не только «открылось», но и скорость видео",
             "Отдельный пресет для SoundCloud: сайт, обложки и аудиопоток",
@@ -71,66 +116,110 @@
             "Самолечение проверяет стратегию на ходу и не выключает обход",
             "Стратегии запоминаются для каждой сети: сменили Wi-Fi — включится та, что работала там",
             "Диагностика: замер скорости, история самолечения, «Поделиться стратегиями»"
+          ],
+          "items_en": [
+            "YouTube auto-tuning checks video speed, not just whether it opened",
+            "A separate SoundCloud preset: site, covers and audio stream",
+            "A stuck connection is retried right away with a backup strategy",
+            "Self-repair tests a strategy on the fly without turning the bypass off",
+            "Strategies are remembered per network: switch Wi-Fi and the one that worked there turns on",
+            "Diagnostics: speed test, self-repair history, “Share strategies”"
           ]
         },
         {
           "v": "0.4.1",
           "date": "21 ноября",
           "title": "Обход не рвётся от смены темы",
+          "title_en": "Changing the theme no longer drops the bypass",
           "items": [
             "Смена темы, фона или языка больше не перезапускает обход",
             "Самолечение не трогает стратегию, если пропал весь интернет",
             "Настройки сохраняются надёжно, есть резервная копия — битый файл больше не сбрасывает всё"
+          ],
+          "items_en": [
+            "Changing the theme, background or language no longer restarts the bypass",
+            "Self-repair leaves the strategy alone if the whole internet is down",
+            "Settings are saved reliably with a backup, so a damaged file no longer resets everything"
           ]
         },
         {
           "v": "0.4.0",
           "date": "19 ноября",
           "title": "Методы zapret, «Починить» и темы",
+          "title_en": "zapret methods, “Repair” and themes",
           "items": [
             "Новые методы обхода из zapret и 4 новых встроенных обхода",
             "Понятная ошибка, если одновременно запущен zapret или GoodbyeDPI",
             "Кнопка «Починить» и автоподбор для своих доменов",
             "Темы, картинка на фоне, автосохранение, вкладка «Списки», значок статуса в трее"
+          ],
+          "items_en": [
+            "New bypass methods from zapret and 4 new built-in bypasses",
+            "A clear error if zapret or GoodbyeDPI is running at the same time",
+            "“Repair” button and auto-tuning for your own domains",
+            "Themes, background picture, autosave, Lists tab, status icon in the tray"
           ]
         },
         {
           "v": "0.3.0",
           "date": "15 ноября",
           "title": "Режим разработчика и IPv6",
+          "title_en": "Developer mode and IPv6",
           "items": [
             "Стратегии в синтаксисе zapret: вставьте строку winws или целый .bat",
             "Свои стратегии участвуют в пресетах и автоподборе",
             "Живой лог движка и шпаргалка по параметрам",
             "Поддержка IPv6, Game Filter принимает IPv6-диапазоны"
+          ],
+          "items_en": [
+            "Strategies in zapret syntax: paste a winws line or a whole .bat",
+            "Your own strategies take part in presets and auto-tuning",
+            "Live engine log and a parameter cheat sheet",
+            "IPv6 support, Game Filter accepts IPv6 ranges"
           ]
         },
         {
           "v": "0.2.2",
           "date": "15 ноября",
           "title": "Быстрее автоподбор",
+          "title_en": "Faster auto-tuning",
           "items": [
             "Автоподбор проверяет сайты параллельно",
             "Пакеты больше не зависают",
             "База стратегий проверяется перед применением"
+          ],
+          "items_en": [
+            "Auto-tuning checks sites in parallel",
+            "Packets no longer get stuck",
+            "The strategy database is verified before use"
           ]
         },
         {
           "v": "0.2.0",
           "date": "15 ноября",
           "title": "Английский язык и база провайдеров",
+          "title_en": "English and provider database",
           "items": [
             "Английский интерфейс и уведомления",
             "База стратегий подтягивается с GitHub без новой версии",
             "Определение провайдера"
+          ],
+          "items_en": [
+            "English interface and notifications",
+            "The strategy database updates from GitHub without a new version",
+            "Provider detection"
           ]
         },
         {
           "v": "0.1.0",
           "date": "15 ноября",
           "title": "Первый релиз",
+          "title_en": "First release",
           "items": [
             "Обход DPI с автоподбором, Telegram, поиск по настройкам и автообновление"
+          ],
+          "items_en": [
+            "DPI bypass with auto-tuning, Telegram, settings search and auto-update"
           ]
         }
       ],
@@ -145,7 +234,9 @@
       "author": "studiomurda",
       "color": "#4fd08f",
       "short": "Безопасная очистка Windows для геймеров, художников и разработчиков.",
+      "short_en": "Safe Windows cleanup for gamers, artists and developers.",
       "description": "Чистит только проверенные папки с кешем: Temp, остатки установщиков драйверов, кеш шейдеров, браузеров, Discord, Steam, npm и pip. Пароли, история и вкладки браузеров остаются. Удалённое сначала попадает в карантин, откуда его можно вернуть.",
+      "description_en": "Cleans only verified cache folders: Temp, driver installer leftovers, shader, browser, Discord, Steam, npm and pip caches. Browser passwords, history and tabs stay. Deleted files go to quarantine first, so you can bring them back.",
       "license": "GPL-3.0",
       "repo": "studiomurda09-dotcom/proryv-clean",
       "screenshots": [
@@ -158,16 +249,23 @@
           "v": "0.5.0",
           "date": "15 декабря",
           "title": "Автозагрузка",
+          "title_en": "Startup apps",
           "items": [
             "Посмотрите, какие программы запускаются с Windows у вашей учётной записи",
             "Отключайте и включайте программы, не удаляя записи автозагрузки",
             "Для однозначно определяемого пути показывается пометка, если файл не найден"
+          ],
+          "items_en": [
+            "See which programs start with Windows for your account",
+            "Turn programs off and on without deleting their startup entries",
+            "If a clearly identified file is missing, it is marked"
           ]
         },
         {
           "v": "0.4.0",
           "date": "12 декабря",
           "title": "Чистит больше и честно",
+          "title_en": "Cleans more, honestly",
           "items": [
             "Права администратора: чистятся Windows\\Temp и системные папки",
             "Новое: обновления Windows, остатки установки Windows, журналы, дампы синих экранов и Корзина",
@@ -175,43 +273,72 @@
             "Кеши удаляются сразу, в карантин уходят только временные файлы",
             "Отчёт показывает, сколько места освобождено и сколько лежит в карантине, а кнопка «Освободить сейчас» стирает карантин",
             "Скан и очистка стали быстрее"
+          ],
+          "items_en": [
+            "Administrator rights: Windows\\Temp and system folders are cleaned",
+            "New: Windows updates, Windows setup leftovers, logs, blue screen dumps and the Recycle Bin",
+            "Spotify, Telegram, Epic Games and Battle.net caches, Steam shaders in every library",
+            "Caches are deleted right away, only temporary files go to quarantine",
+            "The report shows how much space was freed and how much is in quarantine; “Free up now” erases the quarantine",
+            "Scanning and cleaning are faster"
           ]
         },
         {
           "v": "0.3.0",
           "date": "30 ноября",
           "title": "Вкладка «Место» и английский",
+          "title_en": "Space tab and English",
           "items": [
             "Место: дерево папок, карта диска, большие файлы, типы и дубликаты — только просмотр",
             "Карантин сначала пишет журнал: файлы не теряются при сбое",
             "Обновление с GitHub с проверкой SHA-256, только с вашего согласия",
             "Английский интерфейс, надёжное сохранение настроек"
+          ],
+          "items_en": [
+            "Space: folder tree, disk map, large files, types and duplicates — view only",
+            "Quarantine writes its log first, so files are not lost on a failure",
+            "Updates from GitHub with SHA-256 check, only with your consent",
+            "English interface, reliable settings"
           ]
         },
         {
           "v": "0.2.1",
           "date": "28 ноября",
           "title": "Исправления",
+          "title_en": "Fixes",
           "items": [
             "В полях расширений и папок на вкладке «Защита» снова можно печатать"
+          ],
+          "items_en": [
+            "You can type in the extension and folder fields on the Protection tab again"
           ]
         },
         {
           "v": "0.2.0",
           "date": "28 ноября",
           "title": "Вкладка «Твики»",
+          "title_en": "Tweaks tab",
           "items": [
             "Отключение телеметрии, рекламы, Copilot, Game DVR и другого",
             "У каждого твика пометка, что он даёт"
+          ],
+          "items_en": [
+            "Turn off telemetry, ads, Copilot, Game DVR and more",
+            "Every tweak says what it gives you"
           ]
         },
         {
           "v": "0.1.0",
           "date": "27 ноября",
           "title": "Первый релиз",
+          "title_en": "First release",
           "items": [
             "Безопасная очистка по белому списку папок, защита форматов файлов",
             "Карантин с восстановлением, настраиваемый внешний вид, свой установщик"
+          ],
+          "items_en": [
+            "Safe cleanup by an allowlist of folders, file format protection",
+            "Quarantine with restore, customizable look, own installer"
           ]
         }
       ],
@@ -226,38 +353,70 @@
       "author": "studiomurda",
       "color": "#c792ea",
       "short": "Проигрывает звуки в микрофон по горячим клавишам.",
+      "short_en": "Plays sounds into your mic with hotkeys.",
       "description": "Жмёшь клавишу — звук слышишь ты и все в Discord или в игре, а твой голос не пропадает. Звук идёт через бесплатный VB-CABLE: нет кабеля — программа сама скачает его с vb-audio.com и поставит. Живёт в трее и почти не ест память.",
+      "description_en": "Press a key and both you and everyone in Discord or your game hear the sound, while your voice keeps working. Sound goes through the free VB-CABLE: if you don't have it, the app downloads it from vb-audio.com and installs it. Lives in the tray and barely uses memory.",
       "license": "GPL-3.0",
       "screenshots": [],
       "changelog": [
         {
+          "v": "0.1.4",
+          "date": "15 декабря",
+          "title": "Подсказка про демонстрацию экрана",
+          "title_en": "Screen sharing tip",
+          "items": [
+            "На вкладке «Микрофон» написано, что делать, если ваш голос попадает в звук демонстрации экрана в Discord"
+          ],
+          "items_en": [
+            "The Microphone tab explains what to do if your voice ends up in Discord screen sharing audio"
+          ]
+        },
+        {
           "v": "0.1.3",
           "date": "12 декабря",
           "title": "Исправление",
+          "title_en": "Fix",
           "items": [
             "Проверка обновлений работает, даже когда GitHub ограничивает число запросов (общий IP у провайдера или VPN)"
+          ],
+          "items_en": [
+            "Update checks work even when GitHub limits requests (shared IP of a provider or VPN)"
           ]
         },
         {
           "v": "0.1.2",
           "date": "9 декабря",
           "title": "Чистый звук и громкость в дБ",
+          "title_en": "Clean sound and volume in dB",
           "items": [
             "Звук больше не глушится: верхние частоты не срезаются",
             "Громкость в дБ от −30 до +12 — себе, в микрофон и у каждого звука",
             "Мягкий ограничитель вместо хрипа при усилении",
             "Подсказка, что выключить в Discord, чтобы он не глушил звуки"
+          ],
+          "items_en": [
+            "Sound is no longer muffled: high frequencies are kept",
+            "Volume in dB from −30 to +12 — for you, for the mic and for each sound",
+            "A soft limiter instead of distortion when boosting",
+            "A tip on what to turn off in Discord so it doesn't suppress sounds"
           ]
         },
         {
           "v": "0.1.1",
           "date": "9 декабря",
           "title": "Первый релиз",
+          "title_en": "First release",
           "items": [
             "Библиотека звуков mp3, wav, ogg — перетащи файлы в окно",
             "Своя горячая клавиша на каждый звук, работает в игре",
             "Две громкости: для тебя и для собеседников, твой голос не пропадает",
             "Сама ставит VB-CABLE и не трогает твои колонки и микрофон"
+          ],
+          "items_en": [
+            "Sound library: mp3, wav, ogg — drop files into the window",
+            "A hotkey for every sound, works in games",
+            "Two volumes: for you and for others, your voice keeps working",
+            "Installs VB-CABLE by itself and leaves your speakers and mic alone"
           ]
         }
       ],
@@ -273,7 +432,9 @@
       "author": "studiomurda",
       "color": "#ff8a5c",
       "short": "Обои и живые обои, которые не тормозят компьютер.",
+      "short_en": "Wallpapers and live wallpapers that don't slow your PC down.",
       "description": "Картинка, GIF или видео со звуком на рабочем столе, на каждом мониторе свои или одни на все, плейлист по таймеру. Видео декодирует видеокарта: 1080p со звуком — около 87 МБ памяти. В игре и от батареи обои на паузе и выгружены из памяти.",
+      "description_en": "A picture, GIF or video with sound on your desktop, one for all monitors or a different one for each, with a timed playlist. Video is decoded by the GPU: 1080p with sound takes about 87 MB of memory. In games and on battery the wallpaper pauses and is unloaded from memory.",
       "license": "GPL-3.0",
       "screenshots": [],
       "changelog": [
@@ -281,37 +442,58 @@
           "v": "0.2.0",
           "date": "15 декабря",
           "title": "Обои день и ночь",
+          "title_en": "Day and night wallpapers",
           "items": [
             "Выберите дневные и ночные обои и задайте время переключения",
             "У каждого монитора свои дневные и ночные обои",
             "Если ночной список пуст, ночью остаются дневные обои"
+          ],
+          "items_en": [
+            "Choose day and night wallpapers and set the switching times",
+            "Each monitor has its own day and night wallpapers",
+            "If the night list is empty, the day wallpaper stays at night"
           ]
         },
         {
           "v": "0.1.2",
           "date": "12 декабря",
           "title": "Исправление",
+          "title_en": "Fix",
           "items": [
             "Проверка обновлений работает, даже когда GitHub ограничивает число запросов (общий IP у провайдера или VPN)"
+          ],
+          "items_en": [
+            "Update checks work even when GitHub limits requests (shared IP of a provider or VPN)"
           ]
         },
         {
           "v": "0.1.1",
           "date": "9 декабря",
           "title": "Исправления",
+          "title_en": "Fixes",
           "items": [
             "Картинки и GIF снова видны на рабочем столе в Windows 11 24H2 и новее"
+          ],
+          "items_en": [
+            "Pictures and GIFs are visible on the desktop again in Windows 11 24H2 and newer"
           ]
         },
         {
           "v": "0.1.0",
           "date": "9 декабря",
           "title": "Первый релиз",
+          "title_en": "First release",
           "items": [
             "Картинки, GIF и видео со звуком вместо обоев",
             "Свои обои на каждом мониторе, плейлист по таймеру",
             "Пауза и выгрузка из памяти в играх и от батареи",
             "Обычные обои Windows не трогаются"
+          ],
+          "items_en": [
+            "Pictures, GIFs and videos with sound as wallpaper",
+            "A different wallpaper on each monitor, timed playlist",
+            "Pauses and unloads from memory in games and on battery",
+            "Your regular Windows wallpaper is not touched"
           ]
         }
       ],
@@ -325,122 +507,148 @@
       "date": "15 декабря",
       "app": "proryv",
       "title": "Proryv 0.4.7",
-      "text": "Поправили отступы и значок загрузки на вкладке «Диагностика»."
+      "text": "Поправили отступы и значок загрузки на вкладке «Диагностика».",
+      "text_en": "Fixed spacing and the loading icon on the Diagnostics tab."
     },
     {
       "date": "15 декабря",
       "title": "Proryv Launcher 0.1.5",
-      "text": "В «Обзоре» появится единая карточка обновлений линейки. Описания утилит теперь совпадают с версиями, доступными для скачивания."
+      "text": "В «Обзоре» появится единая карточка обновлений линейки. Описания утилит теперь совпадают с версиями, доступными для скачивания.",
+      "text_en": "Overview gets a single card for lineup updates. Tool descriptions now match the versions available for download."
     },
     {
       "date": "15 декабря",
       "app": "wallpaper",
       "title": "Proryv Wallpaper 0.2.0",
-      "text": "Задайте время смены обоев и выберите дневной и ночной список для каждого монитора."
+      "text": "Задайте время смены обоев и выберите дневной и ночной список для каждого монитора.",
+      "text_en": "Set the switching time and choose day and night lists for each monitor."
     },
     {
       "date": "15 декабря",
       "app": "clean",
       "title": "Proryv Clean 0.5.0",
-      "text": "Отключайте лишние программы из автозагрузки своей учётной записи, не удаляя их."
+      "text": "Отключайте лишние программы из автозагрузки своей учётной записи, не удаляя их.",
+      "text_en": "Turn off unneeded startup programs of your account without deleting them."
     },
     {
       "date": "12 декабря",
       "app": "clean",
       "title": "Proryv Clean 0.4.0",
-      "text": "Чистит системные папки Windows, обновления, Корзину и кеши Spotify и Telegram. Честно показывает, сколько места освободилось."
+      "text": "Чистит системные папки Windows, обновления, Корзину и кеши Spotify и Telegram. Честно показывает, сколько места освободилось.",
+      "text_en": "Cleans Windows system folders, updates, the Recycle Bin and Spotify and Telegram caches. Honestly shows how much space was freed."
     },
     {
       "date": "12 декабря",
       "app": "proryv",
       "title": "Proryv 0.4.5",
-      "text": "Автозапуск больше не выключает обход через 3 дня и работает от батареи. Обход работает через PPPoE и VPN."
+      "text": "Автозапуск больше не выключает обход через 3 дня и работает от батареи. Обход работает через PPPoE и VPN.",
+      "text_en": "Autostart no longer turns the bypass off after 3 days and works on battery. The bypass works over PPPoE and VPN."
     },
     {
       "date": "12 декабря",
       "title": "Proryv Launcher 0.1.4",
-      "text": "Ставит только проверенные установщики Proryv: без контрольной суммы установка не начнётся."
+      "text": "Ставит только проверенные установщики Proryv: без контрольной суммы установка не начнётся.",
+      "text_en": "Installs only verified Proryv installers: without a checksum the installation won't start."
     },
     {
       "date": "12 декабря",
       "app": "soundpad",
       "title": "Proryv Soundpad 0.1.3",
-      "text": "Проверка обновлений работает, даже когда GitHub ограничивает запросы."
+      "text": "Проверка обновлений работает, даже когда GitHub ограничивает запросы.",
+      "text_en": "Update checks work even when GitHub limits requests."
     },
     {
       "date": "12 декабря",
       "app": "wallpaper",
       "title": "Proryv Wallpaper 0.1.2",
-      "text": "Проверка обновлений работает, даже когда GitHub ограничивает запросы."
+      "text": "Проверка обновлений работает, даже когда GitHub ограничивает запросы.",
+      "text_en": "Update checks work even when GitHub limits requests."
     },
     {
       "date": "10 декабря",
       "app": "proryv",
       "title": "Proryv 0.4.4",
-      "text": "Обход снова включается после обновления — без перезагрузки компьютера."
+      "text": "Обход снова включается после обновления — без перезагрузки компьютера.",
+      "text_en": "The bypass turns on after an update again — no restart needed."
     },
     {
       "date": "9 декабря",
       "app": "soundpad",
       "title": "Proryv Soundpad 0.1.2",
-      "text": "Звук больше не глушится, громкость теперь в дБ, подсказка по настройке Discord."
+      "text": "Звук больше не глушится, громкость теперь в дБ, подсказка по настройке Discord.",
+      "text_en": "Sound is no longer muffled, volume is now in dB, plus a Discord setup tip."
     },
     {
       "date": "9 декабря",
       "title": "Переходим на лаунчер",
-      "text": "Все утилиты Proryv ставятся и обновляются отсюда, а лаунчер обновляет себя сам. Внутри уже Soundpad и Wallpaper."
+      "title_en": "Moving to the launcher",
+      "text": "Все утилиты Proryv ставятся и обновляются отсюда, а лаунчер обновляет себя сам. Внутри уже Soundpad и Wallpaper.",
+      "text_en": "All Proryv tools install and update from here, and the launcher updates itself. Soundpad and Wallpaper are already inside."
     },
     {
       "date": "9 декабря",
       "app": "soundpad",
       "title": "Вышел Proryv Soundpad",
-      "text": "Звуки в микрофон по горячим клавишам для Discord и игр. VB-CABLE ставится сам."
+      "title_en": "Proryv Soundpad is out",
+      "text": "Звуки в микрофон по горячим клавишам для Discord и игр. VB-CABLE ставится сам.",
+      "text_en": "Sounds into your mic with hotkeys for Discord and games. VB-CABLE installs by itself."
     },
     {
       "date": "9 декабря",
       "app": "wallpaper",
       "title": "Вышел Proryv Wallpaper",
-      "text": "Живые обои с видео и звуком, которые засыпают в играх и не жрут память."
+      "title_en": "Proryv Wallpaper is out",
+      "text": "Живые обои с видео и звуком, которые засыпают в играх и не жрут память.",
+      "text_en": "Live wallpapers with video and sound that sleep in games and don't eat memory."
     },
     {
       "date": "8 декабря",
       "app": "proryv",
       "title": "Proryv 0.4.3",
-      "text": "Провайдер снова определяется, YouTube не «скачет», обход сам встаёт после сбоя."
+      "text": "Провайдер снова определяется, YouTube не «скачет», обход сам встаёт после сбоя.",
+      "text_en": "Provider detection is back, YouTube no longer jumps, the bypass recovers by itself after a failure."
     },
     {
       "date": "2 декабря",
       "title": "Вышел Proryv Launcher",
-      "text": "Все утилиты Proryv в одном окне: установка, обновление и запуск в один клик."
+      "title_en": "Proryv Launcher is out",
+      "text": "Все утилиты Proryv в одном окне: установка, обновление и запуск в один клик.",
+      "text_en": "All Proryv tools in one window: install, update and launch in one click."
     },
     {
       "date": "30 ноября",
       "app": "clean",
       "title": "Proryv Clean 0.3.0",
-      "text": "Вкладка «Место», английский язык и надёжный карантин."
+      "text": "Вкладка «Место», английский язык и надёжный карантин.",
+      "text_en": "Space tab, English and a reliable quarantine."
     },
     {
       "date": "28 ноября",
       "app": "clean",
       "title": "Proryv Clean 0.2.0",
-      "text": "Вкладка «Твики»: телеметрия, реклама, Copilot, Game DVR."
+      "text": "Вкладка «Твики»: телеметрия, реклама, Copilot, Game DVR.",
+      "text_en": "Tweaks tab: telemetry, ads, Copilot, Game DVR."
     },
     {
       "date": "26 ноября",
       "app": "proryv",
       "title": "Proryv 0.4.2",
-      "text": "Быстрее YouTube и SoundCloud, самолечение без отключения обхода."
+      "text": "Быстрее YouTube и SoundCloud, самолечение без отключения обхода.",
+      "text_en": "Faster YouTube and SoundCloud, self-repair without turning the bypass off."
     },
     {
       "date": "21 ноября",
       "app": "proryv",
       "title": "Proryv 0.4.1",
-      "text": "Обход не рвётся от смены темы, надёжные настройки."
+      "text": "Обход не рвётся от смены темы, надёжные настройки.",
+      "text_en": "Changing the theme no longer drops the bypass, reliable settings."
     }
   ],
   "campaign": {
     "title": "Обновление Clean и Wallpaper",
+    "title_en": "Clean and Wallpaper update",
     "text": "Отдельные обои на день и ночь и управление автозагрузкой Windows.",
+    "text_en": "Separate day and night wallpapers and control over Windows startup apps.",
     "apps": [
       {
         "id": "wallpaper",
