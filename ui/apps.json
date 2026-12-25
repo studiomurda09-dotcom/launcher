@@ -21,6 +21,28 @@
       ],
       "changelog": [
         {
+          "v": "0.5.0",
+          "date": "25 декабря",
+          "title": "Живой обход",
+          "title_en": "Live bypass",
+          "items": [
+            "«Живой обход» (бета): запоминает, что открывает каждый сайт, и сам собирает стратегию, если готовые не помогли",
+            "Не включается поверх zapret и GoodbyeDPI: объясняет, в чём дело, и предлагает их остановить",
+            "Отличает блокировку по IP от DPI и подсказывает, что делать",
+            "Запасной маршрут: закрытые по IP сайты идут через ваш VPN или прокси",
+            "Доступ с телефона в той же сети Wi-Fi, настройка по QR-коду",
+            "Вторая копия не запускается, окно открывается сразу, ошибки попадают в отчёт"
+          ],
+          "items_en": [
+            "Live bypass (beta): remembers what opens each site and builds a strategy when the ready-made ones fail",
+            "Does not turn on over zapret or GoodbyeDPI: it explains why and offers to stop them",
+            "Tells an IP block from DPI and suggests what to do",
+            "Fallback route: sites blocked by IP go through your own VPN or proxy",
+            "Phone access on the same Wi-Fi, set up with a QR code",
+            "No second copy, the window opens right away, errors go into the report"
+          ]
+        },
+        {
           "v": "0.4.7",
           "date": "15 декабря",
           "title": "Исправления в диагностике",
@@ -240,11 +262,33 @@
       "license": "GPL-3.0",
       "repo": "studiomurda09-dotcom/proryv-clean",
       "screenshots": [
-        "shots/clean-home.png",
-        "shots/clean-tweaks.png",
-        "shots/clean-protect.png"
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/clean-space.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/clean-history.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/clean-home.png"
       ],
       "changelog": [
+        {
+          "v": "0.6.0",
+          "date": "25 декабря",
+          "title": "Место, история и честный откат",
+          "title_en": "Space, history and honest rollback",
+          "items": [
+            "Большие файлы и дубликаты с вкладки «Место» можно отправить в Корзину",
+            "Новая вкладка «История»: сколько освобождено за раз и всего",
+            "Сканирование и очистку можно остановить, прогресс стал точнее",
+            "Напоминание об очистке, по желанию",
+            "Чистит старые установщики Proryv Launcher",
+            "Твики при выключении возвращают ваши прежние значения"
+          ],
+          "items_en": [
+            "Send large files and duplicates from the Space tab to the Recycle Bin",
+            "New History tab: space freed per cleanup and in total",
+            "Stop a scan or cleanup at any time, with more precise progress",
+            "Optional cleaning reminder",
+            "Cleans up old Proryv Launcher installers",
+            "Turning a tweak off restores the values you had before"
+          ]
+        },
         {
           "v": "0.5.0",
           "date": "15 декабря",
@@ -357,8 +401,32 @@
       "description": "Жмёшь клавишу — звук слышишь ты и все в Discord или в игре, а твой голос не пропадает. Звук идёт через бесплатный VB-CABLE: нет кабеля — программа сама скачает его с vb-audio.com и поставит. Живёт в трее и почти не ест память.",
       "description_en": "Press a key and both you and everyone in Discord or your game hear the sound, while your voice keeps working. Sound goes through the free VB-CABLE: if you don't have it, the app downloads it from vb-audio.com and installs it. Lives in the tray and barely uses memory.",
       "license": "GPL-3.0",
-      "screenshots": [],
+      "screenshots": [
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-library.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-trim.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/soundpad-mic.png"
+      ],
       "changelog": [
+        {
+          "v": "0.2.0",
+          "date": "25 декабря",
+          "title": "Порядок в звуках",
+          "title_en": "A tidy sound library",
+          "items": [
+            "Поиск, папки и свой порядок звуков перетаскиванием",
+            "Обрезка начала и конца, повтор и «играет, пока держите клавишу»",
+            "Громкость голоса и индикатор уровня",
+            "Вся библиотека одним файлом: для копии или другого компьютера",
+            "Длинные звуки начинаются сразу, остановка без щелчка, горячие клавиши не пропадают"
+          ],
+          "items_en": [
+            "Search, folders and your own order of sounds by dragging",
+            "Trim the start and end, repeat, and \"play while the key is held\"",
+            "Voice volume and a level meter",
+            "The whole library in one file: for a backup or another PC",
+            "Long sounds start right away, stopping has no click, hotkeys no longer disappear"
+          ]
+        },
         {
           "v": "0.1.4",
           "date": "15 декабря",
@@ -436,8 +504,32 @@
       "description": "Картинка, GIF или видео со звуком на рабочем столе, на каждом мониторе свои или одни на все, плейлист по таймеру. Видео декодирует видеокарта: 1080p со звуком — около 87 МБ памяти. В игре и от батареи обои на паузе и выгружены из памяти.",
       "description_en": "A picture, GIF or video with sound on your desktop, one for all monitors or a different one for each, with a timed playlist. Video is decoded by the GPU: 1080p with sound takes about 87 MB of memory. In games and on battery the wallpaper pauses and is unloaded from memory.",
       "license": "GPL-3.0",
-      "screenshots": [],
+      "screenshots": [
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/wallpaper-home.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/wallpaper-playlist.png",
+        "https://raw.githubusercontent.com/studiomurda09-dotcom/launcher/main/ui/shots/wallpaper-saving.png"
+      ],
       "changelog": [
+        {
+          "v": "0.3.0",
+          "date": "25 декабря",
+          "title": "Плавная смена обоев",
+          "title_en": "Smooth wallpaper changes",
+          "items": [
+            "Новые обои плавно проявляются поверх старых: картинки, GIF и видео в любом сочетании",
+            "Порядок обоев меняется перетаскиванием, у каждых обоев могут быть свои заполнение и скорость",
+            "Горячие клавиши «пауза» и «следующие»",
+            "Обои с внешнего диска возвращаются сами, а если файл не открылся, видно почему",
+            "Запасная копия настроек: список обоев больше не пропадёт. Пауза сохраняется после перезапуска"
+          ],
+          "items_en": [
+            "New wallpaper fades in over the old one: pictures, GIFs and video in any mix",
+            "Drag to reorder; each wallpaper can have its own fill and speed",
+            "Hotkeys for pause and next",
+            "Wallpaper on an external drive comes back by itself, and you can see why a file didn't open",
+            "Settings backup: your wallpaper list no longer gets lost. Manual pause survives a restart"
+          ]
+        },
         {
           "v": "0.2.0",
           "date": "15 декабря",
@@ -503,6 +595,40 @@
     }
   ],
   "news": [
+    {
+      "date": "25 декабря",
+      "title": "Proryv Launcher 0.2.0",
+      "text": "Кнопка «Обновить всё», английский язык, свой фон и мгновенный запуск.",
+      "text_en": "“Update all” button, English interface, custom background and instant start."
+    },
+    {
+      "date": "25 декабря",
+      "app": "proryv",
+      "title": "Proryv 0.5.0",
+      "text": "«Живой обход» в бете, защита от конфликтов с zapret, запасной маршрут и доступ с телефона.",
+      "text_en": "Live bypass in beta, protection from zapret conflicts, a fallback route and phone access."
+    },
+    {
+      "date": "25 декабря",
+      "app": "clean",
+      "title": "Proryv Clean 0.6.0",
+      "text": "Большие файлы и дубликаты — в Корзину, история очисток и кнопка «Остановить».",
+      "text_en": "Large files and duplicates to the Recycle Bin, cleanup history and a Stop button."
+    },
+    {
+      "date": "25 декабря",
+      "app": "soundpad",
+      "title": "Proryv Soundpad 0.2.0",
+      "text": "Поиск, папки, обрезка и повтор. Длинные звуки начинаются сразу.",
+      "text_en": "Search, folders, trimming and repeat. Long sounds start right away."
+    },
+    {
+      "date": "25 декабря",
+      "app": "wallpaper",
+      "title": "Proryv Wallpaper 0.3.0",
+      "text": "Плавный переход между обоями, свой порядок и горячие клавиши.",
+      "text_en": "Smooth transitions between wallpapers, your own order and hotkeys."
+    },
     {
       "date": "15 декабря",
       "app": "proryv",
@@ -645,18 +771,26 @@
     }
   ],
   "campaign": {
-    "title": "Обновление Clean и Wallpaper",
-    "title_en": "Clean and Wallpaper update",
-    "text": "Отдельные обои на день и ночь и управление автозагрузкой Windows.",
-    "text_en": "Separate day and night wallpapers and control over Windows startup apps.",
+    "title": "Большое обновление Proryv",
+    "title_en": "The big Proryv update",
+    "text": "Новые версии всех четырёх программ и лаунчера. Обновить всё можно одной кнопкой на вкладке «Утилиты».",
+    "text_en": "New versions of all four apps and the launcher. Update everything with one button on the Tools tab.",
     "apps": [
       {
-        "id": "wallpaper",
-        "version": "0.2.0"
+        "id": "proryv",
+        "version": "0.5.0"
       },
       {
         "id": "clean",
-        "version": "0.5.0"
+        "version": "0.6.0"
+      },
+      {
+        "id": "soundpad",
+        "version": "0.2.0"
+      },
+      {
+        "id": "wallpaper",
+        "version": "0.3.0"
       }
     ]
   }
